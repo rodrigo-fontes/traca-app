@@ -1018,6 +1018,10 @@ function painel() {
 }
 // ---------- players: último áudio enviado (seu) e último recebido (dela) ----------
 let falaAudio = null, falaQuando = '', envAudio = null, envQuando = '', envBlob = null;
+// Nome da fase do tamagotchi em que ela falou (Larvinha, Lagarta leitora…), e não o tipo de voz.
+const FASE_FALA = { ovo: 'Ovo', larvinha: 'Larvinha', lagarta: 'Lagarta leitora', casulo: 'Casulo', mariposa: 'Mariposa sábia', campea: 'Mariposa campeã' };
+const VOZ_FASE = { 'bebê': 'ovo', 'criança': 'larvinha', 'adolescente': 'lagarta', 'jovem adulta': 'casulo', 'adulta': 'mariposa', 'idosa': 'campea' };
+const faseDaFala = (f) => FASE_FALA[f.fase] || FASE_FALA[VOZ_FASE[f.estagio]] || (s && s.faseNome) || 'Traça';
 const quandoTxt = (q) => { const d = new Date(q); return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); };
 function atualizarFita() {
   document.getElementById('sFalar').hidden = !(guarda.ler('api') && navigator.mediaDevices && window.MediaRecorder);
@@ -1025,7 +1029,7 @@ function atualizarFita() {
   const mostrar = !!(f && f.quando && guarda.ler('api'));
   if (el.hidden === mostrar) { el.hidden = !mostrar; requestAnimationFrame(() => { try { caber(); } catch (e) { /* ainda montando */ } }); }
   if (!mostrar) return;
-  document.getElementById('fInfo').textContent = (f.estagio ? f.estagio + ' · ' : '') + quandoTxt(f.quando) + ' · “' + (f.texto || '') + '”';
+  document.getElementById('fInfo').textContent = faseDaFala(f) + ' · ' + quandoTxt(f.quando) + ' · “' + (f.texto || '') + '”';
   document.getElementById('fNova').hidden = guarda.ler('falaVista') === f.quando;
   const temEnv = !!((pg && pg.quando) || envBlob), eL = document.getElementById('eLinha');
   if (eL.hidden === temEnv) { eL.hidden = !temEnv; requestAnimationFrame(() => { try { caber(); } catch (e) { /* ainda montando */ } }); }
@@ -1232,7 +1236,7 @@ async function enviarGravacao() {
     const r = await fetch(url, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ audio: b64, mime: 'audio/wav' }) });
     const j = await r.json();
     if (!j.b64) throw new Error(j.erro || 'sem resposta');
-    dados.ultimaFala = { quando: j.quando, texto: j.texto, pergunta: j.pergunta, estagio: j.estagio };
+    dados.ultimaFala = { quando: j.quando, texto: j.texto, pergunta: j.pergunta, estagio: j.estagio, fase: j.fase || dados.fase };
     dados.ultimaPergunta = { quando: j.quando, texto: j.pergunta, mime: 'audio/wav' };
     const bin = atob(j.b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
     if (falaAudio) URL.revokeObjectURL(falaAudio.src);
