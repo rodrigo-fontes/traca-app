@@ -14,7 +14,19 @@
 <script src="https://telegram.org/js/telegram-web-app.js" async></script>
 <title>Traça</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<!-- Fontes sem travar a abertura: se a internet demorar, o app abre com a fonte do sistema e troca depois -->
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Nunito:wght@600;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Nunito:wght@600;800&display=swap" rel="stylesheet"></noscript>
+<script>
+  // Se algo quebrar na abertura, mostra o erro na tela (em vez de uma tela vazia) para dar para consertar.
+  addEventListener('error', (e) => {
+    try {
+      let b = document.getElementById('erroApp');
+      if (!b) { b = document.createElement('div'); b.id = 'erroApp'; b.style.cssText = 'position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));z-index:99;background:#fff8e6;color:#2a1d12;border:2px solid #2a1d12;border-radius:12px;padding:10px 12px;font:600 13px/1.35 system-ui,sans-serif'; (document.body || document.documentElement).appendChild(b); }
+      b.textContent = 'A Traça tropeçou ao abrir: ' + (e.message || 'erro') + (e.lineno ? ' (linha ' + e.lineno + ')' : '') + '. Mande um print para o Claude. Feche e abra o app de novo.';
+    } catch (x) { /* nada */ }
+  });
+</script>
 <style>
 /* VOICE occasion: um brinquedo dos anos 90 que virou app de bolso, alegre e tátil
    IDEA um minigame de tijolinho com um caderninho de leitura ao lado: aparelho, ficha, passaporte e painel
@@ -310,6 +322,7 @@ details summary{cursor:pointer;font-weight:800;font-size:15px;min-height:40px;di
               <button class="lin" data-t="banquete">Nocaute e mudança</button><button class="lin" data-t="fase">Próxima fase</button>
               <button class="lin" data-t="viagem">Países visitados</button><button class="lin" data-t="real">Voltar aos dados reais</button>
             </div>
+            <p class="dica" id="appVersao">Versão do app: 03/12 16h45</p>
             <p class="dica">No aparelho: <b>›</b> passa de ícone, <b>↵</b> abre, <b>‹</b> volta; toque na Traça para fazer carinho. No PC: setas, Enter, Esc e as teclas 1 a 4 para as abas.</p>
           </div>
         </details>
