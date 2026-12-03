@@ -1105,11 +1105,11 @@ function progresso(liga) {
   clearInterval(envioRelogio);
   if (!liga) { envio.hidden = true; envioBarra.style.width = '0'; return; }
   envio.hidden = false; balao.classList.remove('on'); posBalao(); posEnvio();
-  const t0 = Date.now(), etapas = [[0, '✓ Gravado · enviando mensagem…'], [2500, 'A Traça está ouvindo…'], [6000, 'A Traça está pensando…'], [11000, 'Gravando a resposta…']];
+  const t0 = Date.now(), etapas = [[0, '✓ Gravado · enviando mensagem…'], [1800, 'A Traça está ouvindo e pensando…'], [5500, 'Gravando a resposta…']];
   const passo = () => {
     const dt = Date.now() - t0;
     envioTxt.textContent = etapas.filter((e) => dt >= e[0]).pop()[1];
-    envioBarra.style.width = (92 * (1 - Math.exp(-dt / 9000))).toFixed(1) + '%';   // vai devagar até perto do fim
+    envioBarra.style.width = (92 * (1 - Math.exp(-dt / 6000))).toFixed(1) + '%';   // vai devagar até perto do fim
   };
   passo(); envioRelogio = setInterval(passo, 300);
 }
