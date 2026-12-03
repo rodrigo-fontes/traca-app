@@ -783,15 +783,23 @@ function saudacao() {
 
 // ---------- som de piezo ----------
 let audio = null, som = guarda.ler('som') !== false;
+// O som do aparelho (Web Audio). No iPhone: precisa ser criado/retomado dentro de um toque, e por padrão ele
+// obedece a chave de silencioso. "playback" faz ele tocar como mídia (igual a um vídeo), mesmo no silencioso.
+function ctxAudio() {
+  try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) { /* Safari antigo */ }
+  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+  if (audio.state !== 'running') { try { audio.resume(); } catch (e) { /* tenta no próximo toque */ } }
+  return audio;
+}
 function bip(f = 1800, ms = 60, n = 1) {
   if (!som) return;
   try {
-    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    ctxAudio();
     for (let i = 0; i < n; i++) {
       const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * ms * 1.6 / 1000;
       o.type = 'square'; o.frequency.value = f; g.gain.value = .05; o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + ms / 1000);
     }
-  } catch (e) { som = false; }
+  } catch (e) { /* um som que falhou não desliga os outros (antes, uma falha calava o aparelho até reabrir) */ }
 }
 
 // ---------- ícones do aparelho ----------
@@ -1044,9 +1052,11 @@ function destravarAudio() {
   if (tocadorDestravado) return;
   tocadorDestravado = true;
   try { tocadorFala.src = SILENCIO; const p = tocadorFala.play(); if (p) p.then(() => tocadorFala.pause()).catch(() => { tocadorDestravado = false; }); } catch (e) { tocadorDestravado = false; }
-  try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); } catch (e) { /* sem som */ }
+  try { ctxAudio(); } catch (e) { /* sem som */ }
 }
 addEventListener('pointerdown', destravarAudio, { capture: true });
+addEventListener('pointerdown', () => { if (!audio || audio.state !== 'running') { try { ctxAudio(); } catch (e) { /* sem som */ } } }, { capture: true });
+addEventListener('touchend', () => { if (audio && audio.state !== 'running') { try { audio.resume(); } catch (e) { /* nada */ } } }, { capture: true });
 addEventListener('keydown', destravarAudio, { capture: true });
 
 // Monta um player. 1º toque: baixa o áudio (círculo girando, botão travado) e o ▶ fica azul = pronto.
@@ -1146,7 +1156,7 @@ const aviso = (t, ticks) => { balao.innerHTML = esc_(t); balao.classList.add('on
 function cliqueTecla(grave) {
   if (!som) return;
   try {
-    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    ctxAudio();
     const t = audio.currentTime, n = Math.floor(audio.sampleRate * .018), buf = audio.createBuffer(1, n, audio.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 6);   // estalinho curto
     const src = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
@@ -1169,7 +1179,7 @@ document.querySelectorAll('#game .btn, #game .pilulas button').forEach((b) => {
 function somGravador(tipo) {
   if (!som) return;
   try {
-    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    ctxAudio();
     const t = audio.currentTime, nota = (f1, f2, ini, dur, forma, vol) => {
       const o = audio.createOscillator(), g = audio.createGain(); o.type = forma || 'sine';
       o.frequency.setValueAtTime(f1, t + ini); o.frequency.exponentialRampToValueAtTime(f2, t + ini + dur);
@@ -1217,7 +1227,7 @@ async function comecarGravar() {
     gravador.ondataavailable = (e) => { if (e.data && e.data.size) pedacos.push(e.data); };
     gravador.onstop = () => { stream.getTracks().forEach((t) => t.stop()); if (gravador && gravador.cancelado) { gravador = null; return; } enviarGravacao(); };
     try {
-      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      ctxAudio();
       analisador = audio.createAnalyser(); analisador.fftSize = 512; audio.createMediaStreamSource(stream).connect(analisador);
     } catch (e) { analisador = null; }
     gravador.start(); inicioGrav = Date.now(); bFalar.classList.add('gravando'); conversando = true;
