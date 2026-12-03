@@ -1035,6 +1035,20 @@ function atualizarFita() {
   if (eL.hidden === temEnv) { eL.hidden = !temEnv; requestAnimationFrame(() => { try { caber(); } catch (e) { /* ainda montando */ } }); }
   if (temEnv) document.getElementById('eInfo').textContent = 'você · ' + quandoTxt((pg && pg.quando) || f.quando) + ' · “' + ((pg && pg.texto) || f.pergunta || '') + '”';
 }
+// iPhone/Safari: um áudio só pode tocar sozinho se o MESMO elemento já tocou dentro de um toque do usuário.
+// Por isso há um elemento único para as falas dela, "destravado" (com um silêncio) no primeiro toque em qualquer botão.
+const tocadorFala = new Audio(); tocadorFala.preload = 'auto'; tocadorFala.setAttribute('playsinline', '');
+let tocadorDestravado = false;
+const SILENCIO = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
+function destravarAudio() {
+  if (tocadorDestravado) return;
+  tocadorDestravado = true;
+  try { tocadorFala.src = SILENCIO; const p = tocadorFala.play(); if (p) p.then(() => tocadorFala.pause()).catch(() => { tocadorDestravado = false; }); } catch (e) { tocadorDestravado = false; }
+  try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); } catch (e) { /* sem som */ }
+}
+addEventListener('pointerdown', destravarAudio, { capture: true });
+addEventListener('keydown', destravarAudio, { capture: true });
+
 // Monta um player. 1º toque: baixa o áudio (círculo girando, botão travado) e o ▶ fica azul = pronto.
 // 2º toque: toca (o ▶ volta à cor normal); tocando, outro toque pausa. Áudio que acabou de chegar toca direto.
 function player(cfg) {
@@ -1047,10 +1061,13 @@ function player(cfg) {
     let a = estado.a;
     if (!pronto && a && estado.q === info.quando && !a.paused) { a.pause(); return; }
     const montar = (blob) => {
-      if (a) { a.pause(); URL.revokeObjectURL(a.src); }
-      a = new Audio(URL.createObjectURL(blob)); cfg.guardar(a, info.quando);
+      if (a) { a.pause(); if (/^blob:/.test(a.src)) URL.revokeObjectURL(a.src); }
+      a = cfg.elemento ? cfg.elemento() : new Audio();
+      a.src = URL.createObjectURL(blob); a._info = info; cfg.guardar(a, info.quando);
+      if (a._ligado) return;
+      a._ligado = true;
       a.addEventListener('timeupdate', () => { document.getElementById(cfg.prog).style.width = (100 * a.currentTime / (a.duration || 1)).toFixed(1) + '%'; });
-      a.addEventListener('play', () => { bt.classList.remove('pronto'); ico.setAttribute('d', 'M7 5h4v14H7zM13 5h4v14h-4z'); if (cfg.aoTocar) cfg.aoTocar(a, info); });
+      a.addEventListener('play', () => { if (a.src === SILENCIO) return; bt.classList.remove('pronto'); ico.setAttribute('d', 'M7 5h4v14H7zM13 5h4v14h-4z'); if (cfg.aoTocar) cfg.aoTocar(a, a._info); });
       a.addEventListener('pause', () => { ico.setAttribute('d', 'M8 5l11 7-11 7z'); });
       a.addEventListener('ended', () => { ico.setAttribute('d', 'M8 5l11 7-11 7z'); document.getElementById(cfg.prog).style.width = '0%'; });
     };
@@ -1069,7 +1086,17 @@ function player(cfg) {
       }
       if (pronto) montar(pronto);
       [falaAudio, envAudio].forEach((x) => { if (x && x !== a && !x.paused) x.pause(); });   // um de cada vez
-      a.currentTime = 0; await a.play();
+      a.currentTime = 0;
+      try { await a.play(); }
+      catch (e) {
+        if (e && e.name === 'NotAllowedError') {                  // o aparelho não deixou tocar sozinho: espera um toque
+          bt.classList.add('pronto'); atualizarFita();
+          document.getElementById(cfg.txt).textContent = 'Chegou! Toque ▶ para ouvir.';
+          if (cfg.aoTocar) cfg.aoTocar(a, info);                  // a fala aparece no balão mesmo assim
+          return;
+        }
+        throw e;
+      }
       if (cfg.depois) cfg.depois(info);
       atualizarFita();
     } catch (e) {
@@ -1078,7 +1105,7 @@ function player(cfg) {
     }
   };
 }
-const tocarFala = player({ qual: '1', bt: 'fPlay', ico: 'fIco', prog: 'fProg', txt: 'fInfo', info: () => dados && dados.ultimaFala,
+const tocarFala = player({ qual: '1', bt: 'fPlay', ico: 'fIco', prog: 'fProg', txt: 'fInfo', info: () => dados && dados.ultimaFala, elemento: () => tocadorFala,
   estado: () => ({ a: falaAudio, q: falaQuando }), guardar: (a, q) => { falaAudio = a; falaQuando = q; },
   aoTocar: (a, f) => { balao.innerHTML = esc_(f.texto || ''); balao.classList.add('on'); falaAte = tick + Math.ceil((a.duration || 4) * 2) + 2; requestAnimationFrame(posBalao); },
   depois: (f) => { guarda.por('falaVista', f.quando); document.getElementById('fNova').hidden = true; } });
@@ -1245,7 +1272,7 @@ async function enviarGravacao() {
     envioBarra.style.width = '100%'; envioTxt.textContent = 'Pronto!';
     await new Promise((ok) => setTimeout(ok, 350)); progresso(false);
     await tocarFala(new Blob([u8], { type: 'audio/wav' }));
-    if (falaAudio) falaAudio.addEventListener('ended', () => { conversando = false; proxFala = 30; }, { once: true });
+    if (falaAudio && !falaAudio.paused) falaAudio.addEventListener('ended', () => { conversando = false; proxFala = 30; }, { once: true });
     else conversando = false;
   } catch (e) { progresso(false); conversando = false; aviso('Não consegui falar com ela agora: ' + (e.message || 'erro'), 10); }
   finally { bFalar.classList.remove('enviando'); }
