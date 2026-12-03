@@ -300,7 +300,7 @@ details summary{cursor:pointer;font-weight:800;font-size:15px;min-height:40px;di
             <form class="cfg" id="fCfg">
               <label for="iApi">Endereço da API (mande <code>/traca link</code> no Telegram e cole aqui)</label>
               <input id="iApi" type="password" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec?t=…">
-              <div class="linha"><button class="lin" type="submit">Salvar e ligar</button><button class="lin" type="button" id="bVer">Mostrar</button><button class="lin" type="button" id="bTirar">Desligar</button></div>
+              <div class="linha"><button class="lin" type="button" id="bColar">Colar</button><button class="lin" type="submit">Salvar e ligar</button><button class="lin" type="button" id="bVer">Mostrar</button><button class="lin" type="button" id="bTirar">Desligar</button></div>
               <small id="cfgMsg">O endereço tem uma chave secreta: ele fica salvo só neste aparelho.</small>
             </form>
             <p class="dica" style="margin-top:6px"><b>Experimentar outros estados</b> (não muda nada na planilha):</p>
@@ -331,7 +331,7 @@ details summary{cursor:pointer;font-weight:800;font-size:15px;min-height:40px;di
       </div></section>
     </div>
   </div>
-  <nav class="abas" id="nav" role="tablist" aria-label="Abas do app"><div id="exemplo" role="note" style="grid-column:1/-1;background:#e85a3c;color:#fff;font:700 12px/1.3 system-ui,sans-serif;padding:5px 10px;border-radius:10px;margin:2px 0 4px;text-align:center">Dados de exemplo · no Telegram, toque no botão Traça para ver os seus</div><script>setInterval(()=>{const e=document.getElementById("exemplo");if(e)try{e.style.display=localStorage.getItem("traca.api")?"none":"";}catch(x){}},1000);</script>
+  <nav class="abas" id="nav" role="tablist" aria-label="Abas do app"><div id="exemplo" role="note" style="grid-column:1/-1;background:#e85a3c;color:#fff;font:700 12px/1.3 system-ui,sans-serif;padding:5px 10px;border-radius:10px;margin:2px 0 4px;text-align:center">Dados de exemplo · no Telegram, toque no botão Traça para ver os seus</div><script>setInterval(()=>{const e=document.getElementById("exemplo");if(e)e.style.display=document.documentElement.dataset.exemplo?"":"none";},500);</script>
     <button role="tab" data-i="0" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="3"/><rect x="8" y="5" width="8" height="7" rx="1"/><circle cx="12" cy="17" r="1.6"/></svg>Traça</button>
     <button role="tab" data-i="1" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M8 17h8"/></svg>Card</button>
     <button role="tab" data-i="2" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Mapa</button>
@@ -868,21 +868,46 @@ function aplicar(d, origem) {
   }
   if (origem === 'api') guarda.por('visto', { nocautes: d.luta.nocautes, pais: s.pais, ultimaLeitura: d.ultimaLeitura, fase: d.fase });
 }
+// Exemplo na tela? (a faixa "Dados de exemplo" da versão pública só aparece nesse caso)
+const exemplo = (sim) => { if (sim) document.documentElement.dataset.exemplo = '1'; else delete document.documentElement.dataset.exemplo; };
+let tentativa = 0, carregando = null;
 async function carregar() {
   const url = guarda.ler('api');
-  if (!url) { const u = guarda.ler('ultimo'); aplicar(u || FOTO, 'foto'); fonte(u ? 'Últimos dados salvos neste aparelho' : FOTO_TXT + '. Ligue à planilha em Ajustes, na aba Card.', false); return; }
-  fonte('Buscando na planilha…', false);
-  try {
-    const r = await fetch(url, { redirect: 'follow' });
-    const d = await r.json();
-    if (d.erro) throw new Error(d.erro === 'chave' ? 'a chave não confere (mande /traca link de novo)' : 'a planilha respondeu com erro');
-    guarda.por('ultimo', d); aplicar(d, 'api');
-    fonte('Ao vivo · atualizado ' + hhmm(new Date()), true);
-  } catch (e) {
-    const u = guarda.ler('ultimo');
-    aplicar(u || FOTO, 'foto');
-    fonte('Sem conexão com a planilha' + (e && /chave|erro/.test(e.message) ? ': ' + e.message : '') + '. Mostrando ' + (u ? 'os últimos dados salvos' : 'um exemplo') + '.', false);
+  if (!url) {
+    const u = guarda.ler('ultimo'); aplicar(u || FOTO, 'foto'); exemplo(!u);
+    fonte(u ? 'Últimos dados salvos neste aparelho' : FOTO_TXT + '. Ligue à planilha em Ajustes, na aba Card.', false);
+    if (!u && matchMedia('(display-mode: standalone)').matches) abrirAjustes();   // app instalado sem ligação: já mostra onde ligar
+    return;
   }
+  if (carregando) return carregando;                       // uma busca por vez
+  const u0 = guarda.ler('ultimo');
+  if (!dados || dados === FOTO) { if (u0) { aplicar(u0, 'foto'); exemplo(false); } }
+  fonte(tentativa ? 'Tentando de novo…' : 'Buscando na planilha…', false);
+  carregando = (async () => {
+    try {
+      const r = await fetch(url, { redirect: 'follow', cache: 'no-store' });
+      const d = await r.json();
+      if (d.erro) throw new Error(d.erro === 'chave' ? 'a chave não confere (mande /traca link de novo)' : 'a planilha respondeu com erro');
+      guarda.por('ultimo', d); aplicar(d, 'api'); exemplo(false); tentativa = 0;
+      fonte('Ao vivo · atualizado ' + hhmm(new Date()), true);
+    } catch (e) {
+      const u = guarda.ler('ultimo');
+      if (u) { aplicar(u, 'foto'); exemplo(false); }
+      const chave = e && /chave/.test(e.message);
+      if (!chave && tentativa < 3) {                       // o Apps Script às vezes demora para acordar: tenta de novo sozinho
+        tentativa++; fonte('A planilha está demorando… tentando de novo', false);
+        setTimeout(() => { carregando = null; carregar(); }, [2000, 5000, 10000][tentativa - 1]);
+        return;
+      }
+      tentativa = 0;
+      fonte('Sem conexão com a planilha' + (e && /chave|erro/.test(e.message) ? ': ' + e.message : '') + (u ? '. Mostrando os últimos dados salvos.' : '. Toque em Atualizar agora, nos Ajustes.'), false);
+    } finally { carregando = null; }
+  })();
+  return carregando;
+}
+function abrirAjustes() {
+  const a = document.querySelector('.ajustes'); if (a && !a.open) a.open = true;
+  ir(largo() ? 1 : 1, false);
 }
 document.getElementById('bAtu').addEventListener('click', () => { teste = null; carregar(); });
 const iApi = document.getElementById('iApi'), cfgMsg = document.getElementById('cfgMsg');
@@ -892,6 +917,15 @@ document.getElementById('fCfg').addEventListener('submit', (e) => {
   const v = iApi.value.trim();
   if (!/^https:\/\/script\.google(usercontent)?\.com\/.+[?&]t=[^&\s]+/.test(v)) { cfgMsg.textContent = 'Esse não parece o endereço do /traca link. Ele começa com https://script.google.com e termina com ?t= e a chave.'; return; }
   guarda.por('api', v); cfgMsg.textContent = 'Salvo neste aparelho.'; teste = null; carregar();
+});
+const okApi = (v) => /^https:\/\/script\.google(usercontent)?\.com\/.+[?&]t=[^&\s]+/.test(v);
+document.getElementById('bColar').addEventListener('click', async () => {
+  try {
+    let v = (await navigator.clipboard.readText()).trim();
+    const m = v.match(/[#&]api=([^&#\s]+)/); if (m) v = decodeURIComponent(m[1]);     // aceita também o link do app inteiro
+    if (!okApi(v)) { cfgMsg.textContent = 'O que está copiado não é o endereço do /traca link. Copie o endereço da API ou o link inteiro e toque em Colar de novo.'; return; }
+    iApi.value = v; guarda.por('api', v); cfgMsg.textContent = 'Ligado! Buscando seus dados…'; teste = null; carregar();
+  } catch (e) { cfgMsg.textContent = 'Não consegui ler o que foi copiado. Cole no campo acima (Cmd+V) e toque em Salvar e ligar.'; }
 });
 document.getElementById('bVer').addEventListener('click', (e) => { const ver = iApi.type === 'password'; iApi.type = ver ? 'text' : 'password'; e.currentTarget.textContent = ver ? 'Esconder' : 'Mostrar'; });
 document.getElementById('bTirar').addEventListener('click', () => { guarda.por('api', null); guarda.por('ultimo', null); iApi.value = ''; cfgMsg.textContent = 'Desligado: o endereço foi apagado deste aparelho.'; carregar(); });
