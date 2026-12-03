@@ -90,11 +90,12 @@ canvas{display:block;image-rendering:pixelated}
 .balao{right:auto;margin:0;max-width:min(88%,340px);border:2.5px solid #2a1d12;border-radius:22px;box-shadow:3px 3px 0 #2a1d12;padding:8px 14px 9px;font-size:15px;line-height:1.3;transition:opacity .2s,translate .2s;transform-origin:var(--cauda,50%) 100%}
 .balao{border-radius:50%!important;text-align:center;padding:var(--pv,14px) var(--ph,22px)!important;max-width:none!important;width:var(--bw,auto);box-sizing:border-box;box-shadow:3px 3px 0 #2a1d12}
 .balao .tit{margin-bottom:3px}
-/* letra de HQ (Comic Neue, licença OFL, arquivo junto do app: funciona sem internet) */
-@font-face{font-family:"Comic Neue";font-weight:700;font-style:normal;font-display:swap;src:url("comic-neue-700.woff2") format("woff2")}
-.balao{font-family:"Comic Neue","Chalkboard SE","Comic Sans MS",cursive!important;font-weight:700!important;text-transform:uppercase;letter-spacing:.02em;line-height:1.2!important}
+/* letra de HQ: Kalam 700 (licença OFL, arquivo junto do app). A das HQs de verdade, CC Wild Words, é paga;
+   esta é a gratuita mais parecida: maiúsculas de letreirista, traço de pincel, levemente inclinada. */
+@font-face{font-family:"Kalam";font-weight:700;font-style:normal;font-display:swap;src:url("kalam-700.woff2") format("woff2")}
+.balao{font-size:13px!important;font-family:"Kalam","Chalkboard SE","Comic Sans MS",cursive!important;font-weight:700!important;text-transform:uppercase;letter-spacing:.03em;line-height:1.12!important}
 .balao b{font-weight:700!important}
-.balao .pron,.balao .tit{text-transform:none;font-family:"Comic Neue","Chalkboard SE","Comic Sans MS",cursive!important}
+.balao .pron,.balao .tit{text-transform:none;font-family:"Kalam","Chalkboard SE","Comic Sans MS",cursive!important}
 .cauda{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;overflow:visible;opacity:0;transition:opacity .2s}
 .cauda.on{opacity:1}
 .cauda path{fill:#fffdf6;stroke:#2a1d12;stroke-width:2.5;stroke-linejoin:round}
@@ -366,11 +367,21 @@ nav.abas button[aria-selected=true]{color:#a83117!important}
 .envio>i{display:block;height:7px;border-radius:2px;background:rgba(201,197,163,.2);overflow:hidden;box-shadow:inset 0 0 0 1px rgba(201,197,163,.35)}
 .envio>i>i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,#c9c5a3 0 6px,transparent 6px 8px);transition:width .4s linear}
 /* player da última fala: um gravadorzinho embaixo do console */
-.fita{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;width:min(100%,440px);margin:6px auto 0;background:#3b3530;color:#f3ead6;border-radius:14px;padding:7px 12px 7px 7px;box-shadow:inset 0 2px 0 rgba(255,255,255,.08),0 3px 0 rgba(0,0,0,.25)}
-.fita[hidden]{display:none}
+.fita{display:grid;gap:6px;width:min(100%,440px);margin:6px auto 0;background:#3b3530;color:#f3ead6;border-radius:14px;padding:7px 12px 7px 7px;box-shadow:inset 0 2px 0 rgba(255,255,255,.08),0 3px 0 rgba(0,0,0,.25)}
+.fita[hidden],.fita-linha[hidden]{display:none}
+.fita-linha{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center}
+.fita-linha.enviado{padding-bottom:6px;border-bottom:1px dashed rgba(201,197,163,.25)}
+.fita-linha.enviado .fita-play{width:30px;height:30px;margin-left:4px}.fita-linha.enviado .fita-play svg{width:14px;height:14px}
+.fita-linha.enviado .fita-barra i{background:#6fa8ff;box-shadow:0 0 6px #6fa8ff}
 .fita-play{width:38px;height:38px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#fffaf0,#e0c99c);box-shadow:0 3px 0 #a8864f,0 0 0 3px rgba(0,0,0,.35)}
 .fita-play:active{translate:0 2px;box-shadow:0 1px 0 #a8864f,0 0 0 3px rgba(0,0,0,.35)}
-.fita-play svg{width:18px;height:18px;fill:#7a5428}
+.fita-play svg{width:18px;height:18px;fill:#7a5428;transition:fill .2s}
+.fita-play{position:relative}
+.fita-play.pronto svg{fill:#2f6fd1;filter:drop-shadow(0 0 3px rgba(47,111,209,.6))}
+.fita-play.carregando{pointer-events:none;cursor:progress}
+.fita-play.carregando svg{opacity:0}
+.fita-play.carregando::after{content:"";position:absolute;inset:22%;border-radius:50%;border:3px solid rgba(122,84,40,.25);border-top-color:#7a5428;animation:gira .8s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
 .fita-info{display:grid;gap:3px;min-width:0}
 .fita-info b{font:400 11px Silkscreen,monospace;letter-spacing:.06em;color:#c9c5a3;display:flex;gap:8px;align-items:center}
 .fita-info em{font-style:normal;background:#ff5a3c;color:#fff;border-radius:4px;padding:0 4px;font-size:9px;box-shadow:0 0 6px #ff5a3c}
@@ -426,8 +437,14 @@ nav.abas button[aria-selected=true]{color:#a83117!important}
         </div>
       </div>
       <div class="fita" id="fita" hidden>
-        <button class="fita-play" id="fPlay" type="button" aria-label="Tocar a última fala da Traça"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="fIco" d="M8 5l11 7-11 7z"/></svg></button>
-        <div class="fita-info"><b>Última fala <em id="fNova">NOVA</em></b><span id="fInfo"></span><i class="fita-barra"><i id="fProg"></i></i></div>
+        <div class="fita-linha enviado" id="eLinha" hidden>
+          <button class="fita-play" id="ePlay" type="button" aria-label="Tocar o último áudio que você enviou"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="eIco" d="M8 5l11 7-11 7z"/></svg></button>
+          <div class="fita-info"><b>Último enviado</b><span id="eInfo"></span><i class="fita-barra"><i id="eProg"></i></i></div>
+        </div>
+        <div class="fita-linha" id="fLinha">
+          <button class="fita-play" id="fPlay" type="button" aria-label="Tocar a última resposta da Traça"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="fIco" d="M8 5l11 7-11 7z"/></svg></button>
+          <div class="fita-info"><b>Último recebido <em id="fNova">NOVO</em></b><span id="fInfo"></span><i class="fita-barra"><i id="fProg"></i></i></div>
+        </div>
       </div>
       <p class="estado-linha" id="estadoLinha" aria-live="polite"></p>
     </section>
@@ -977,47 +994,74 @@ function painel() {
   document.getElementById('rodape').innerHTML = F.map(([a, b]) => `<div><b>${esc_(a)}</b><span>${esc_(b)}</span></div>`).join('');
   extrasCard(); atualizarFita(); mapa(); quadroPainel();
 }
-// ---------- player da última fala da Traça ----------
-let falaAudio = null, falaQuando = '';
+// ---------- players: último áudio enviado (seu) e último recebido (dela) ----------
+let falaAudio = null, falaQuando = '', envAudio = null, envQuando = '', envBlob = null;
+const quandoTxt = (q) => { const d = new Date(q); return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); };
 function atualizarFita() {
   document.getElementById('sFalar').hidden = !(guarda.ler('api') && navigator.mediaDevices && window.MediaRecorder);
-  const f = dados && dados.ultimaFala, el = document.getElementById('fita');
+  const f = dados && dados.ultimaFala, pg = dados && dados.ultimaPergunta, el = document.getElementById('fita');
   const mostrar = !!(f && f.quando && guarda.ler('api'));
   if (el.hidden === mostrar) { el.hidden = !mostrar; requestAnimationFrame(() => { try { caber(); } catch (e) { /* ainda montando */ } }); }
   if (!mostrar) return;
-  const d = new Date(f.quando);
-  document.getElementById('fInfo').textContent = (f.estagio ? f.estagio + ' · ' : '') + d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' ' + hhmm(d).replace(/^.*, /, '') + ' · “' + (f.texto || '') + '”';
+  document.getElementById('fInfo').textContent = (f.estagio ? f.estagio + ' · ' : '') + quandoTxt(f.quando) + ' · “' + (f.texto || '') + '”';
   document.getElementById('fNova').hidden = guarda.ler('falaVista') === f.quando;
+  const temEnv = !!((pg && pg.quando) || envBlob), eL = document.getElementById('eLinha');
+  if (eL.hidden === temEnv) { eL.hidden = !temEnv; requestAnimationFrame(() => { try { caber(); } catch (e) { /* ainda montando */ } }); }
+  if (temEnv) document.getElementById('eInfo').textContent = 'você · ' + quandoTxt((pg && pg.quando) || f.quando) + ' · “' + ((pg && pg.texto) || f.pergunta || '') + '”';
 }
-async function tocarFala(pronto) {
-  const f = dados && dados.ultimaFala, url = guarda.ler('api');
-  if (!f || !url) return;
-  const ico = document.getElementById('fIco');
-  if (!(pronto instanceof Blob)) pronto = null;
-  if (!pronto && falaAudio && falaQuando === f.quando && !falaAudio.paused) { falaAudio.pause(); return; }
-  try {
-    if (pronto || !falaAudio || falaQuando !== f.quando) {
-      let blob = pronto;
-      if (!blob) {
-        document.getElementById('fInfo').textContent = 'Buscando o áudio…';
-        const r = await fetch(url + (url.includes('?') ? '&' : '?') + 'fala=1', { redirect: 'follow', cache: 'no-store' });
+// Monta um player. 1º toque: baixa o áudio (círculo girando, botão travado) e o ▶ fica azul = pronto.
+// 2º toque: toca (o ▶ volta à cor normal); tocando, outro toque pausa. Áudio que acabou de chegar toca direto.
+function player(cfg) {
+  return async function (pronto) {
+    const info = cfg.info(), url = guarda.ler('api');
+    if (!info || !url) return;
+    const bt = document.getElementById(cfg.bt), ico = document.getElementById(cfg.ico), estado = cfg.estado();
+    if (bt.classList.contains('carregando')) return;
+    if (!(pronto instanceof Blob)) pronto = cfg.local && cfg.local();
+    let a = estado.a;
+    if (!pronto && a && estado.q === info.quando && !a.paused) { a.pause(); return; }
+    const montar = (blob) => {
+      if (a) { a.pause(); URL.revokeObjectURL(a.src); }
+      a = new Audio(URL.createObjectURL(blob)); cfg.guardar(a, info.quando);
+      a.addEventListener('timeupdate', () => { document.getElementById(cfg.prog).style.width = (100 * a.currentTime / (a.duration || 1)).toFixed(1) + '%'; });
+      a.addEventListener('play', () => { bt.classList.remove('pronto'); ico.setAttribute('d', 'M7 5h4v14H7zM13 5h4v14h-4z'); if (cfg.aoTocar) cfg.aoTocar(a, info); });
+      a.addEventListener('pause', () => { ico.setAttribute('d', 'M8 5l11 7-11 7z'); });
+      a.addEventListener('ended', () => { ico.setAttribute('d', 'M8 5l11 7-11 7z'); document.getElementById(cfg.prog).style.width = '0%'; });
+    };
+    try {
+      if (!pronto && (!a || estado.q !== info.quando)) {         // ainda não baixado: baixa e deixa pronto
+        bt.classList.add('carregando'); bt.setAttribute('aria-busy', 'true');
+        document.getElementById(cfg.txt).textContent = 'Baixando o áudio…';
+        const r = await fetch(url + (url.includes('?') ? '&' : '?') + 'fala=' + cfg.qual, { redirect: 'follow', cache: 'no-store' });
         const j = await r.json(); if (!j.b64) throw new Error(j.erro || 'sem áudio');
         const bin = atob(j.b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-        blob = new Blob([u8], { type: j.mime || 'audio/wav' });
+        montar(new Blob([u8], { type: j.mime || 'audio/wav' }));
+        await new Promise((ok) => { a.addEventListener('canplaythrough', ok, { once: true }); a.addEventListener('error', ok, { once: true }); a.load(); setTimeout(ok, 4000); });
+        bt.classList.remove('carregando'); bt.removeAttribute('aria-busy'); bt.classList.add('pronto');
+        atualizarFita();
+        return;                                                   // espera o toque para tocar
       }
-      if (falaAudio) URL.revokeObjectURL(falaAudio.src);
-      falaAudio = new Audio(URL.createObjectURL(blob)); falaQuando = f.quando;
-      falaAudio.addEventListener('timeupdate', () => { document.getElementById('fProg').style.width = (100 * falaAudio.currentTime / (falaAudio.duration || 1)).toFixed(1) + '%'; });
-      falaAudio.addEventListener('play', () => { ico.setAttribute('d', 'M7 5h4v14H7zM13 5h4v14h-4z'); balao.innerHTML = esc_(f.texto || ''); balao.classList.add('on'); falaAte = tick + Math.ceil((falaAudio.duration || 4) * 2) + 2; requestAnimationFrame(posBalao); });
-      falaAudio.addEventListener('pause', () => { ico.setAttribute('d', 'M8 5l11 7-11 7z'); });
-      falaAudio.addEventListener('ended', () => { ico.setAttribute('d', 'M8 5l11 7-11 7z'); document.getElementById('fProg').style.width = '0%'; });
+      if (pronto) montar(pronto);
+      [falaAudio, envAudio].forEach((x) => { if (x && x !== a && !x.paused) x.pause(); });   // um de cada vez
+      a.currentTime = 0; await a.play();
+      if (cfg.depois) cfg.depois(info);
       atualizarFita();
+    } catch (e) {
+      bt.classList.remove('carregando', 'pronto'); bt.removeAttribute('aria-busy');
+      document.getElementById(cfg.txt).textContent = 'Não consegui baixar agora: ' + (e.message || 'erro') + '. Toque para tentar de novo.';
     }
-    falaAudio.currentTime = 0; await falaAudio.play();
-    guarda.por('falaVista', f.quando); document.getElementById('fNova').hidden = true;
-  } catch (e) { document.getElementById('fInfo').textContent = 'Não consegui tocar agora: ' + (e.message || 'erro'); }
+  };
 }
+const tocarFala = player({ qual: '1', bt: 'fPlay', ico: 'fIco', prog: 'fProg', txt: 'fInfo', info: () => dados && dados.ultimaFala,
+  estado: () => ({ a: falaAudio, q: falaQuando }), guardar: (a, q) => { falaAudio = a; falaQuando = q; },
+  aoTocar: (a, f) => { balao.innerHTML = esc_(f.texto || ''); balao.classList.add('on'); falaAte = tick + Math.ceil((a.duration || 4) * 2) + 2; requestAnimationFrame(posBalao); },
+  depois: (f) => { guarda.por('falaVista', f.quando); document.getElementById('fNova').hidden = true; } });
+const tocarEnviado = player({ qual: 'enviado', bt: 'ePlay', ico: 'eIco', prog: 'eProg', txt: 'eInfo',
+  info: () => (dados && dados.ultimaPergunta) || (envBlob && dados && dados.ultimaFala && { quando: dados.ultimaFala.quando }),
+  estado: () => ({ a: envAudio, q: envQuando }), guardar: (a, q) => { envAudio = a; envQuando = q; },
+  local: () => (envBlob && !envAudio ? envBlob : null) });
 document.getElementById('fPlay').addEventListener('click', () => tocarFala());
+document.getElementById('ePlay').addEventListener('click', () => tocarEnviado());
 
 // ---------- falar com a Traça pelo console: segure para gravar, solte para enviar (ou toque e toque de novo) ----------
 const bFalar = document.getElementById('sFalar');
@@ -1085,10 +1129,13 @@ async function enviarGravacao() {
   bFalar.classList.add('enviando'); progresso(true);
   try {
     const b64 = await paraWav(new Blob(pedacos, { type: pedacos[0].type }));
+    { const bin = atob(b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      envBlob = new Blob([u8], { type: 'audio/wav' }); if (envAudio) { envAudio.pause(); URL.revokeObjectURL(envAudio.src); } envAudio = null; envQuando = ''; }
     const r = await fetch(url, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ audio: b64, mime: 'audio/wav' }) });
     const j = await r.json();
     if (!j.b64) throw new Error(j.erro || 'sem resposta');
     dados.ultimaFala = { quando: j.quando, texto: j.texto, pergunta: j.pergunta, estagio: j.estagio };
+    dados.ultimaPergunta = { quando: j.quando, texto: j.pergunta, mime: 'audio/wav' };
     const bin = atob(j.b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
     if (falaAudio) URL.revokeObjectURL(falaAudio.src);
     falaAudio = null; falaQuando = '';
