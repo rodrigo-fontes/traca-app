@@ -841,9 +841,8 @@ function quadroPainel() {
     const v = decodeURIComponent(m[1]);
     if (/^https:\/\/script\.google(usercontent)?\.com\/.+[?&]t=[^&\s]+/.test(v)) guarda.por('api', v);
   } catch (e) { /* link quebrado: ignora */ }
-  if (!/tgWebApp/.test(location.hash)) {                         // no navegador, a chave sai da barra (no Telegram, o hash é dele)
-    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* sem histórico */ }
-  }
+  // O link fica na barra de propósito: o "Adicionar ao Dock" do Safari leva o endereço inteiro, e o app instalado já
+  // abre ligado (ele não enxerga o que o Safari guardou). A chave vem depois do #, que nunca vai para o servidor.
 })();
 // Dentro do Telegram (botão "Traça"): ocupa a tela toda.
 addEventListener('load', () => { try { const tw = window.Telegram && Telegram.WebApp; if (tw) { tw.ready(); tw.expand(); } } catch (e) { /* fora do Telegram */ } });
