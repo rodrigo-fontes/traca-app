@@ -572,6 +572,49 @@ nav.abas button[aria-selected=true]{color:#a83117!important}
 .costas .furo{position:absolute;z-index:3;width:calc(var(--u,4px) * 3.6);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 45% 40%,#4a4752,#141318 70%);box-shadow:0 1px 0 rgba(255,255,255,.6)}
 .costas .f1{top:22%;left:5%}.costas .f2{top:22%;right:5%}.costas .f3{top:50%;left:5%}.costas .f4{top:50%;right:5%}
 </style>
+<style id="console-liga">
+/* ===== Liga/desliga da Traça ===== */
+.game{padding-top:calc(var(--u,4px) * 9.5)!important}
+.game #sLiga{position:absolute!important;top:calc(var(--u,4px) * 5.6);transform:translateY(-50%);left:calc(var(--u,4px) * 18);z-index:3!important;display:flex;align-items:center;gap:calc(var(--u,4px) * 1.4);
+  background:none;border:0;padding:0;cursor:pointer;line-height:1;font:400 calc(var(--u,4px) * 3) Silkscreen,monospace;color:#2e2b6e;letter-spacing:.06em}
+.game #sLiga .trilho{position:relative;display:block;width:calc(var(--u,4px) * 12);height:calc(var(--u,4px) * 4.2);border-radius:calc(var(--u,4px) * .6);background:#3b3934;box-shadow:inset 0 2px 3px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.6)}
+.game #sLiga .trilho i{position:absolute;top:calc(var(--u,4px) * .6);left:calc(var(--u,4px) * .6);width:calc(var(--u,4px) * 5.4);height:calc(var(--u,4px) * 3);border-radius:calc(var(--u,4px) * .4);
+  background:repeating-linear-gradient(90deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px),linear-gradient(#ff6a55,#c4241a);box-shadow:inset 0 -2px 0 rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.35);transform:translateX(calc(var(--u,4px) * 5.4));transition:transform .12s steps(2)}
+.game.desligado #sLiga .trilho i{transform:translateX(0)}
+.game #sLiga b{font-weight:400;opacity:.4}
+.game:not(.desligado) #sLiga b.on,.game.desligado #sLiga b.off{opacity:1}
+/* tela apagada */
+.game .lcd .apagado{position:absolute;inset:0;z-index:1;border-radius:inherit;background:radial-gradient(ellipse at 50% 45%,#2a2e26,#14160f 75%);opacity:0;pointer-events:none;transition:opacity .25s}
+.game.desligado .lcd .apagado,.game.desligando .lcd .apagado{opacity:1}
+.game.desligando .lcd .apagado{transition:opacity .08s}
+.game.ligando .lcd .apagado{animation:apagadoSai .6s forwards}
+@keyframes apagadoSai{0%,42%{opacity:1}100%{opacity:0}}
+.game .lcd .tela{position:relative;z-index:2}
+.game.desligado .tela{visibility:hidden}
+.game.desligando .icons,.game.ligando .icons{opacity:0;transition:opacity .2s}
+.game.desligado #led{background:#4a443d!important;box-shadow:none!important;animation:none!important}
+.game.desligado .icons{opacity:0}
+.game.desligando .tela{animation:crtDesliga .55s cubic-bezier(.6,0,.9,.4) forwards}
+.game.ligando .tela{animation:crtLiga .6s cubic-bezier(.1,.6,.3,1)}
+.game .lcd .linha{position:absolute;left:0;right:0;top:50%;height:2px;margin-top:-1px;z-index:3;background:#f4ffe8;box-shadow:0 0 8px 2px #d8ffc8;opacity:0;pointer-events:none}
+.game.desligando .lcd .linha{animation:crtLinhaSai .55s linear forwards}
+.game.ligando .lcd .linha{animation:crtLinhaVem .6s linear forwards}
+@keyframes crtDesliga{0%{transform:none;filter:none}45%{transform:scaleY(.01);filter:brightness(4)}100%{transform:scaleY(.01) scaleX(0);filter:brightness(4)}}
+@keyframes crtLiga{0%{transform:scaleY(.01) scaleX(0);filter:brightness(4)}40%{transform:scaleY(.01) scaleX(1);filter:brightness(4)}100%{transform:none;filter:none}}
+@keyframes crtLinhaSai{0%,40%{opacity:0;transform:none}45%{opacity:1;transform:scaleX(1)}85%{opacity:1;transform:scaleX(.01)}100%{opacity:0;transform:scaleX(0)}}
+@keyframes crtLinhaVem{0%{opacity:1;transform:scaleX(0)}40%{opacity:1;transform:scaleX(1)}55%{opacity:0;transform:scaleX(1)}100%{opacity:0}}
+.stage.traca-off .balao,.stage.traca-off .cauda,.stage.traca-off .envio,.stage.traca-off .grava,.stage.traca-off .pedeMic{display:none!important}
+.game.desligado #sFalar{opacity:.55;pointer-events:none}
+html.traca-off #med,html.traca-off #luta{display:none!important}
+.game .lcd .confirma{position:absolute;inset:6%;z-index:6;display:none;flex-direction:column;justify-content:center;gap:calc(var(--u,4px) * 2.2);padding:calc(var(--u,4px) * 3);
+  background:#22241c;color:#d6d2ad;border-radius:calc(var(--u,4px) * 1);box-shadow:0 0 0 2px #d6d2ad inset;font:400 calc(var(--u,4px) * 2.8)/1.35 Silkscreen,monospace;text-align:center}
+.game.perguntando .lcd .confirma{display:flex}
+.game .lcd .confirma b{font-weight:400;font-size:calc(var(--u,4px) * 3.6);color:#fff38a}
+.game .lcd .confirma p{margin:0;font:700 calc(var(--u,4px) * 3)/1.35 Nunito,system-ui,sans-serif}
+.game .lcd .confirma span{display:flex;justify-content:center;gap:calc(var(--u,4px) * 3)}
+.game .lcd .confirma button{font:400 calc(var(--u,4px) * 2.6) Silkscreen,monospace;color:#22241c;background:#d6d2ad;border:0;border-radius:calc(var(--u,4px) * .8);padding:calc(var(--u,4px) * 1.4) calc(var(--u,4px) * 2.4);cursor:pointer}
+.game .lcd .confirma button.sim{background:#ff6a55;color:#fff}
+</style>
 </head>
 <body><div role="note" style="position:fixed;z-index:60;top:calc(env(safe-area-inset-top,0px) + 4px);left:6px;background:#2e2b6e;color:#ffd23f;font:700 11px/1 system-ui,sans-serif;padding:5px 8px;border-radius:8px;letter-spacing:.08em;pointer-events:none">TESTE</div>
 <button class="versao-nova" id="versaoNova" type="button" hidden>✨ Versão nova do app · toque para atualizar</button>
@@ -598,11 +641,12 @@ nav.abas button[aria-selected=true]{color:#a83117!important}
           <i class="alto" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></i>
           <i class="microfone" aria-hidden="true"><b></b><em>MIC</em></i>
           <i class="parafuso p1" aria-hidden="true"></i><i class="parafuso p2" aria-hidden="true"></i><i class="parafuso p3" aria-hidden="true"></i><i class="parafuso p4" aria-hidden="true"></i>
+          <button id="sLiga" type="button" aria-pressed="true" aria-label="Traça ligada: toque para desligar"><b class="off">OFF</b><span class="trilho"><i></i></span><b class="on">ON</b></button>
           <div class="moldura">
             <div class="marca"><span>TELA DE PONTOS · 44×32</span><i aria-hidden="true"><b id="led"></b><b></b><em>BAT</em></i></div>
             <div class="lcd" id="lcd">
               <div class="icons" id="iconsTop"></div>
-              <div class="tela" id="tela"><canvas id="cv" aria-label="Tela da Traça"></canvas></div>
+              <div class="confirma" id="confirmaDesliga" role="alertdialog" aria-labelledby="confT"><b id="confT">DESLIGAR A TRAÇA?</b><p>Ela para de comer, falar e mandar avisos. Sua leitura continua contando e, quando você ligar de novo, ela volta de onde parou.</p><span><button type="button" class="sim" id="confSim">A · DESLIGAR</button><button type="button" id="confNao">B · CANCELAR</button></span></div><i class="apagado" aria-hidden="true"></i><i class="linha" aria-hidden="true"></i><div class="tela" id="tela"><canvas id="cv" aria-label="Tela da Traça"></canvas></div>
               <div class="icons" id="iconsBot"></div>
             </div>
           </div>
@@ -1054,7 +1098,7 @@ function ctxAudio() {
 // ---------- diagnóstico (Ajustes › Copiar diagnóstico) ----------
 // Guarda no aparelho os últimos acontecimentos de som, microfone e conversa (sem endereço nem chave), para
 // colar no chat quando algo der errado: assim a correção vem de dados, não de palpite.
-const APP_VERSAO = 'traca-teste-v36';
+const APP_VERSAO = 'traca-teste-v37';
 const DIAG = (() => { try { return JSON.parse(localStorage.getItem('traca-teste_diag') || '[]'); } catch (e) { return []; } })();
 function diag(ev, dados) {
   try {
@@ -1179,6 +1223,7 @@ function quadro() {
 }
 function passo() {                                     // relógio fixo: 2 quadros por segundo
   tick++;
+  if (!tracaLigada) return;                             // desligada: ela não se mexe nem fala
   if (evento) { evento.q++; if (evento.q >= evento.fim) { const nx = evento.depois || null; evento = nx; if (nx && nx.ao) nx.ao(); } }
   if (tick >= falaAte) balao.classList.remove('on');
   if (ocupadaFalando()) proxFala = Math.max(proxFala, 20);   // conversando ou tocando um áudio: ela não fala sozinha
@@ -1291,7 +1336,79 @@ function tocarCartucho() {
   setTimeout(() => somCartucho(false), 420);
   setTimeout(() => { costas.classList.remove('pondo'); virarConsole(); }, 900);
 }
+// Liga/desliga da Traça: tudo dela para; ao religar, volta do último estado e conta o que perdeu.
+// A chave vale para o app e para o bot (o servidor guarda; sem planilha ligada, fica só no aparelho).
+var tracaLigada = guarda.ler('ligada') !== false, desligouEm = guarda.ler('desligouEm') || 0, resumoAcordar = null, esperandoAcordar = false;
+function somTV(liga) {                                            // o "tum" do tubo e o chiado agudo sumindo (ou subindo)
+  if (!som) return;
+  try {
+    ctxAudio(); const t = audio.currentTime;
+    const o = audio.createOscillator(), g = audio.createGain(); o.type = 'sine';
+    o.frequency.setValueAtTime(liga ? 70 : 110, t); o.frequency.exponentialRampToValueAtTime(liga ? 120 : 45, t + .18);
+    g.gain.setValueAtTime(.18, t); g.gain.exponentialRampToValueAtTime(.0001, t + .22); o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + .25);
+    const w = audio.createOscillator(), h = audio.createGain(); w.type = 'sine';
+    w.frequency.setValueAtTime(liga ? 6000 : 9000, t); w.frequency.exponentialRampToValueAtTime(liga ? 9500 : 4500, t + .5);
+    h.gain.setValueAtTime(.012, t); h.gain.exponentialRampToValueAtTime(.0001, t + .55); w.connect(h); h.connect(audio.destination); w.start(t); w.stop(t + .6);
+  } catch (e) { /* sem som */ }
+}
+function contarAcordar() {                                        // a fala do despertar (quando a animação e o servidor terminaram)
+  if (esperandoAcordar || !resumoAcordar) return;
+  const r = resumoAcordar; resumoAcordar = null;
+  evento = { tipo: 'feliz', q: 0, fim: 6 };
+  const dias = r.dias || 0, pags = r.paginas || 0;
+  aviso(dias ? 'Dormi ' + dias + (dias === 1 ? ' dia' : ' dias') + (pags ? ' e você leu ' + pags + ' páginas! Que banquete!' : '. Que saudade das páginas!') :
+    pags ? 'Você leu ' + pags + ' páginas enquanto eu cochilava!' : 'Voltei! Senti falta das páginas.', 14);
+  if (r.fase && r.faseAntes && r.fase !== r.faseAntes) setTimeout(() => { try { evoluir(); } catch (e) { /* sem animação */ } }, 3500);
+}
+function aplicarLiga(animar) {
+  const bt = document.getElementById('sLiga'), palco = document.getElementById('stage');
+  bt.setAttribute('aria-pressed', String(tracaLigada)); bt.setAttribute('aria-label', tracaLigada ? 'Traça ligada: toque para desligar' : 'Traça desligada: toque para ligar');
+  palco.classList.toggle('traca-off', !tracaLigada);
+  document.documentElement.classList.toggle('traca-off', !tracaLigada);   // o Card esconde o que é só dela
+  if (!animar) { game.classList.toggle('desligado', !tracaLigada); return; }
+  if (!tracaLigada) {
+    balao.classList.remove('on'); game.classList.add('desligando'); somTV(false);
+    setTimeout(() => { game.classList.add('desligado'); game.classList.remove('desligando'); }, 560);
+  } else {
+    game.classList.remove('desligado'); game.classList.add('ligando'); somTV(true); esperandoAcordar = true;
+    setTimeout(() => { game.classList.remove('ligando'); esperandoAcordar = false; contarAcordar(); }, 620);
+  }
+}
+function perguntarDesliga(sim) {                                 // aviso na tela antes de desligar (A desliga, B cancela)
+  game.classList.toggle('perguntando', sim === undefined);
+  if (sim === undefined) { balao.classList.remove('on'); const pm = document.getElementById('pedeMic'); if (pm) pm.hidden = true; bip(1200, 40, 2); return; }
+  if (sim) mudarLiga(); else bip(900, 40, 1);
+}
+function trocarLiga() {
+  if (game.classList.contains('desligando') || game.classList.contains('ligando') || game.classList.contains('verso')) return;
+  if (game.classList.contains('perguntando')) return perguntarDesliga(false);
+  if (tracaLigada) return perguntarDesliga();
+  mudarLiga();
+}
+async function mudarLiga() {
+  const liga = !tracaLigada, antes = desligouEm;
+  tracaLigada = liga;
+  if (!liga) { desligouEm = Date.now(); guarda.por('desligouEm', desligouEm); }
+  guarda.por('ligada', liga);
+  aplicarLiga(true);
+  const url = guarda.ler('api');
+  if (!url) {                                                     // sem planilha: só no aparelho
+    if (liga) { resumoAcordar = { dias: antes ? Math.round((Date.now() - antes) / 864e5) : 0 }; contarAcordar(); }
+    return;
+  }
+  try {
+    const r = await jsonComPrazo(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ acao: liga ? 'liga' : 'desliga' }) }, 20000);
+    if (!r || r.erro) throw new Error(r && r.erro || 'sem resposta');
+    if (liga) { resumoAcordar = r.mudou === false ? { dias: 0 } : r; contarAcordar(); setTimeout(() => carregar(), 1500); }
+  } catch (e) {
+    diag('liga/desliga falhou', { erro: String(e.message || e) });
+    tracaLigada = !liga; guarda.por('ligada', !liga); aplicarLiga(false);   // não mudou na planilha: volta a chave
+    aviso('Não consegui falar com a planilha. Tente de novo daqui a pouco.', 10);
+  }
+}
 function apertar(b) {
+  if (game.classList.contains('perguntando')) { if (b === 'A' || b === 'B') perguntarDesliga(b === 'A'); return; }
+  if (!tracaLigada) return;                                       // desligada: os botões não acordam a Traça
   if (game.classList.contains('verso') || game.classList.contains('girando')) return;   // de costas: só o cartucho
   seqVerso = 'AB'.includes(b) ? (seqVerso + b).slice(-SEQ_VERSO.length) : '';
   if (seqVerso === SEQ_VERSO) { seqVerso = ''; setTimeout(virarConsole, 150); }
@@ -1315,6 +1432,10 @@ function apertar(b) {
 }
 ['A', 'B', 'L', 'R', 'U', 'D'].forEach((b) => document.getElementById('b' + b).addEventListener('click', () => apertar(b)));
 document.getElementById('cartucho').addEventListener('click', tocarCartucho);
+document.getElementById('sLiga').addEventListener('click', trocarLiga);
+document.getElementById('confSim').addEventListener('click', () => perguntarDesliga(true));
+document.getElementById('confNao').addEventListener('click', () => perguntarDesliga(false));
+setTimeout(() => aplicarLiga(false), 0);
 addEventListener('keydown', (e) => {
   const k = { ArrowRight: 'R', ArrowLeft: 'L', ArrowUp: 'U', ArrowDown: 'D', Enter: 'A', ' ': 'A', Escape: 'B', Backspace: 'B' }[e.key];
   if (k && !e.target.closest('input, button, summary, .acoes, nav') && (largo() || atual === 0)) { e.preventDefault(); bipTecla(k); apertar(k); }
@@ -2081,7 +2202,10 @@ const fonte = (txt, vivo) => {
 };
 const hhmm = (d) => d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 function aplicar(d, origem) {
-  const antes = guarda.ler('visto');
+  if (origem === 'api' && typeof d.ligada === 'boolean' && d.ligada !== tracaLigada && !game.classList.contains('ligando') && !game.classList.contains('desligando')) {
+    tracaLigada = d.ligada; guarda.por('ligada', d.ligada); aplicarLiga(false);   // a chave mudou pelo bot
+  }
+  const antes = tracaLigada ? guarda.ler('visto') : null;        // desligada: guarda o que aconteceu para quando ela acordar
   dados = d; s = deDados(d); if (teste) Object.assign(s, teste);
   painel();
   if (antes && origem === 'api') {                       // toca o que aconteceu desde a última visita
@@ -2089,7 +2213,7 @@ function aplicar(d, origem) {
     else if (d.luta.nocautes > antes.nocautes) banquete(antes.pais !== s.pais ? antes.pais : null);
     else if (antes.ultimaLeitura !== d.ultimaLeitura && s.hoje > 0) comer(Math.min(6, Math.ceil(s.hoje / 10)));
   }
-  if (origem === 'api') guarda.por('visto', { nocautes: d.luta.nocautes, pais: s.pais, ultimaLeitura: d.ultimaLeitura, fase: d.fase });
+  if (origem === 'api' && tracaLigada) guarda.por('visto', { nocautes: d.luta.nocautes, pais: s.pais, ultimaLeitura: d.ultimaLeitura, fase: d.fase });
 }
 // Exemplo na tela? (a faixa "Dados de exemplo" da versão pública só aparece nesse caso)
 const exemplo = (sim) => { if (sim) document.documentElement.dataset.exemplo = '1'; else delete document.documentElement.dataset.exemplo; };
