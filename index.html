@@ -943,7 +943,6 @@ function posBalao() {
 // ---------- botões do aparelho ----------
 function apertar(b) {
   const el = document.getElementById('b' + b); el.classList.add('press'); setTimeout(() => el.classList.remove('press'), 120);
-  bip(b === 'C' ? 1300 : 1900, 45);
   if (nivel() === 'hiberna' && tela2 === null && b !== 'A') return;
   if (tela2 !== null) { if (b === 'C') tela2 = null; else if (tela2 === 1) pag = (pag + 1) % 6; }
   else if (b === 'A') sel = (sel + 1) % 8;
@@ -1209,19 +1208,30 @@ function progresso(liga) {
 let conversando = false;
 const aviso = (t, ticks) => { balao.innerHTML = esc_(t); balao.classList.add('on'); falaAte = tick + (ticks || 6); requestAnimationFrame(posBalao); };
 // Clique discreto de tecla de plástico (respeita a chave SOM) + animação de apertar, em todos os controles do console.
-function cliqueTecla(grave) {
+function cliqueTecla(grave, solta) {
+  // Botão de controle de videogame: ao apertar, um "toc" abafado de borracha batendo no plástico;
+  // ao soltar, um "tic" leve. Feito de ruído curto filtrado + o corpo grave do plástico.
   if (!som) return;
   try {
     ctxAudio();
-    const t = audio.currentTime, n = Math.floor(audio.sampleRate * .018), buf = audio.createBuffer(1, n, audio.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 6);   // estalinho curto
-    const src = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
-    src.buffer = buf; f.type = 'bandpass'; f.frequency.value = grave ? 1400 : 2600; f.Q.value = 1.2; g.gain.value = .22;
-    src.connect(f); f.connect(g); g.connect(audio.destination); src.start(t);
-    const o = audio.createOscillator(), g2 = audio.createGain();   // "toc" grave do plástico
-    o.frequency.setValueAtTime(grave ? 180 : 240, t); o.frequency.exponentialRampToValueAtTime(90, t + .04);
-    g2.gain.setValueAtTime(.06, t); g2.gain.exponentialRampToValueAtTime(.0001, t + .05);
-    o.connect(g2); g2.connect(audio.destination); o.start(t); o.stop(t + .06);
+    const t = audio.currentTime, sr = audio.sampleRate;
+    const estalo = (dur, freq, q, vol) => {                       // ruído curtinho, filtrado
+      const n = Math.max(1, Math.floor(sr * dur)), buf = audio.createBuffer(1, n, sr), d = buf.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+      const src = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
+      src.buffer = buf; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q; g.gain.value = vol;
+      src.connect(f); f.connect(g); g.connect(audio.destination); src.start(t);
+    };
+    const corpo = (f1, f2, dur, vol) => {                         // ressonância grave da carcaça
+      const o = audio.createOscillator(), g = audio.createGain(); o.type = 'sine';
+      o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+      o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + dur + .01);
+    };
+    if (solta) { estalo(.006, grave ? 2600 : 3400, 2.5, .18); corpo(grave ? 420 : 560, 300, .02, .03); return; }
+    estalo(.012, grave ? 1100 : 1600, 1.4, .55);                  // borracha + plástico
+    corpo(grave ? 170 : 230, grave ? 85 : 120, grave ? .06 : .045, grave ? .22 : .15);
+    corpo(grave ? 720 : 900, 500, .025, .05);
   } catch (e) { /* sem som */ }
 }
 document.querySelectorAll('#game .btn, #game .pilulas button').forEach((b) => {
@@ -1229,6 +1239,7 @@ document.querySelectorAll('#game .btn, #game .pilulas button').forEach((b) => {
     cliqueTecla(b.classList.contains('btn'));
     b.classList.remove('apertou'); void b.offsetWidth; b.classList.add('apertou');
   });
+  b.addEventListener('pointerup', () => cliqueTecla(b.classList.contains('btn'), true));
   b.addEventListener('animationend', () => b.classList.remove('apertou'));
 });
 // Sons do gravador (respeitam a chave SOM): sobe ao começar, desce e "fuuu" ao enviar, grave ao cancelar.
