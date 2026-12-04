@@ -556,7 +556,7 @@ nav.abas button[aria-selected=true]{color:#a83117!important}
               <button class="lin" data-t="banquete">Prato limpo e mudança</button><button class="lin" data-t="fase">Próxima fase</button>
               <button class="lin" data-t="viagem">Países visitados</button><button class="lin" data-t="real">Voltar aos dados reais</button>
             </div>
-            <p class="dica" id="appVersao">Versão do app: 04/12 0h45 (v32)</p>
+            <p class="dica" id="appVersao">Versão do app: 04/12 7h20 (v33)</p>
             <p class="dica">No aparelho: <b>›</b> passa de ícone, <b>↵</b> abre, <b>‹</b> volta; toque na Traça para fazer carinho. No PC: setas, Enter, Esc e as teclas 1 a 4 para as abas.</p>
           </div>
         </details>
@@ -679,13 +679,14 @@ function casulo(x, y, q, modo) {                      // casulo de páginas enro
   if (q === 2 && modo !== 'dorme') { px(cx - 1, y + 4, 0); px(cx + 1, y + 4, 0); }
   return (lx, ly) => [x + lx, y + ly];
 }
-function mariposa(x, y, d, q, modo, campea) {          // asas com desenho de página impressa
+function mariposa(x, y, d, q, modo, atlas) {           // asas com desenho de página impressa; a Mariposa-atlas tem asas de mapa
   const cx = x + 10, up = modo === 'dorme' ? 0 : q % 2;
   for (let j = 0; j < 9; j++) px(cx, y + j);
   px(cx - 1, y - 1); px(cx - 2, y - 2); px(cx + 1, y - 1); px(cx + 2, y - 2);
-  const asa = up ? ['#####.', '#.#.##', '#####.', '.###..', '..##..'] : ['......', '######', '#.#.##', '######', '.####.'];
+  const asa = atlas
+    ? (up ? ['########.', '#..##.##.', '##.#..##.', '.####.#..', '..####...', '...##....'] : ['.........', '#########', '#.##..#.#', '##..##.##', '.#######.', '..####...'])
+    : (up ? ['#####.', '#.#.##', '#####.', '.###..', '..##..'] : ['......', '######', '#.#.##', '######', '.####.']);
   asa.forEach((l, j) => [...l].forEach((c, i) => { if (c === '#') { px(cx - 1 - i, y + 1 + j); px(cx + 1 + i, y + 1 + j); } }));
-  if (campea) for (let i = -2; i <= 2; i++) px(cx + i, y + 7);
   return (lx, ly) => [x + lx, y + ly];
 }
 function bicho(x, y, d, q, modo) {
@@ -850,7 +851,7 @@ function ctxAudio() {
 // ---------- diagnóstico (Ajustes › Copiar diagnóstico) ----------
 // Guarda no aparelho os últimos acontecimentos de som, microfone e conversa (sem endereço nem chave), para
 // colar no chat quando algo der errado: assim a correção vem de dados, não de palpite.
-const APP_VERSAO = 'traca-v32';
+const APP_VERSAO = 'traca-v33';
 const DIAG = (() => { try { return JSON.parse(localStorage.getItem('traca_diag') || '[]'); } catch (e) { return []; } })();
 function diag(ev, dados) {
   try {
@@ -905,7 +906,7 @@ function marcarIcones() {
 // ---------- telas dos ícones ----------
 function coracoes(n, y) { for (let i = 0; i < 4; i++) sprite(i < n ? CORACAO : CORACAO_V, 3 + i * 7, y); }
 const MEDIDOR = [['FOME', () => s.fome], ['ENERGIA', () => s.energia], ['HUMOR', () => s.humor], ['SABER', () => s.sab]];
-const FASE_TXT = { ovo: 'OVO', larvinha: 'LARVA', lagarta: 'LAGARTA', casulo: 'CASULO', mariposa: 'MARIPOS', sabia: 'SABIA', campea: 'CAMPEA' };
+const FASE_TXT = { ovo: 'OVO', larvinha: 'LARVA', lagarta: 'LAGARTA', casulo: 'CASULO', mariposa: 'MARIPOS', sabia: 'SABIA', campea: 'ATLAS' };
 function desenharTela() {
   buf.fill(0);
   const t = tela2;
@@ -1071,7 +1072,7 @@ const h4 = (n) => '♥'.repeat(n) + '♡'.repeat(4 - n);
 function painel() {
   const g = s.faixa ? s.faixa.graus : 0;                                   // listras (uma a cada 4% do roteiro)
   document.querySelectorAll('.ponta i').forEach((e, i) => e.classList.toggle('on', i < g));
-  const cores = { ovo: '#fdfdf8', larvinha: '#b8e986', lagarta: '#3ddc6e', casulo: '#c9a46a', mariposa: '#9b7bd8', sabia: '#5b4fb0', campea: '#f2c94c' };
+  const cores = { ovo: '#fdfdf8', larvinha: '#b8e986', lagarta: '#3ddc6e', casulo: '#c9a46a', mariposa: '#9b7bd8', sabia: '#5b4fb0', campea: '#d9844a' };
   const fxEl = document.getElementById('faixa'); fxEl.style.background = cores[s.fase] || '#fdfdf8';
   fxEl.querySelector('.ponta').style.background = '#1f1b18';
   fxEl.setAttribute('aria-label', (s.faseNome || 'Ovo') + ', ' + g + (g === 1 ? ' listra' : ' listras'));
@@ -1115,7 +1116,7 @@ function ocupadaFalando() {
   return conversando || tocando || Date.now() < silencioAte;
 }
 // Nome da fase do tamagotchi em que ela falou (Larvinha, Lagarta leitora…), e não o tipo de voz.
-const FASE_FALA = { ovo: 'Ovo', larvinha: 'Larvinha', lagarta: 'Lagarta leitora', casulo: 'Casulo', mariposa: 'Mariposa', sabia: 'Mariposa sábia', campea: 'Mariposa campeã' };
+const FASE_FALA = { ovo: 'Ovo', larvinha: 'Larvinha', lagarta: 'Lagarta leitora', casulo: 'Casulo', mariposa: 'Mariposa', sabia: 'Mariposa sábia', campea: 'Mariposa-atlas' };
 const VOZ_FASE = { 'bebê': 'ovo', 'criança': 'larvinha', 'adolescente': 'lagarta', 'jovem adulta': 'casulo', 'adulta': 'mariposa', 'adulta sábia': 'sabia', 'idosa': 'campea' };
 const faseDaFala = (f) => FASE_FALA[f.fase] || FASE_FALA[VOZ_FASE[f.estagio]] || (s && s.faseNome) || 'Traça';
 const quandoTxt = (q) => { const d = new Date(q); return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); };
@@ -1872,7 +1873,7 @@ function banquete(paisAntigo) {
 }
 
 // ---------- experimentar outros estados (não muda nada na planilha) ----------
-const FASES = ['ovo', 'larvinha', 'lagarta', 'casulo', 'mariposa', 'sabia', 'campea'], FASE_NOME = ['Ovo', 'Larvinha', 'Lagarta leitora', 'Casulo', 'Mariposa', 'Mariposa sábia', 'Mariposa campeã'];
+const FASES = ['ovo', 'larvinha', 'lagarta', 'casulo', 'mariposa', 'sabia', 'campea'], FASE_NOME = ['Ovo', 'Larvinha', 'Lagarta leitora', 'Casulo', 'Mariposa', 'Mariposa sábia', 'Mariposa-atlas'];
 const TESTES = {
   fome: () => ({ estado: 'fome', fome: 0, bolinhas: 1, luz: true, luzAuto: false }),
   doente: () => ({ estado: 'doente', fome: 0, energia: 0, bolinhas: 2, luz: true, luzAuto: false }),
