@@ -1066,8 +1066,13 @@ function player(cfg) {
     const info = cfg.info(), url = guarda.ler('api');
     if (!info || !url) return;
     const bt = document.getElementById(cfg.bt), ico = document.getElementById(cfg.ico), estado = cfg.estado();
-    if (bt.classList.contains('carregando')) return;
-    if (!(pronto instanceof Blob)) pronto = cfg.local && cfg.local();
+    const chegou = pronto instanceof Blob;
+    if (bt.classList.contains('carregando')) {
+      if (!chegou) return;                                        // já baixando: espera
+      try { cfg.baixando && cfg.baixando.abort(); } catch (e) { /* nada */ }   // chegou uma resposta nova: larga o download antigo
+      bt.classList.remove('carregando'); bt.removeAttribute('aria-busy');
+    }
+    if (!chegou) pronto = cfg.local && cfg.local();
     let a = estado.a;
     if (!pronto && a && estado.q === info.quando && !a.paused) { a.pause(); return; }
     const montar = (blob) => {
@@ -1085,8 +1090,17 @@ function player(cfg) {
       if (!pronto && (!a || estado.q !== info.quando)) {         // ainda não baixado: baixa e deixa pronto
         bt.classList.add('carregando'); bt.setAttribute('aria-busy', 'true');
         document.getElementById(cfg.txt).textContent = 'Baixando o áudio…';
-        const r = await fetch(url + (url.includes('?') ? '&' : '?') + 'fala=' + cfg.qual, { redirect: 'follow', cache: 'no-store' });
-        const j = await r.json(); if (!j.b64) throw new Error(j.erro || 'sem áudio');
+        const ctrl = new AbortController(); cfg.baixando = ctrl;
+        const limite = setTimeout(() => ctrl.abort('demorou'), 30000);   // nunca fica girando para sempre
+        let j;
+        try {
+          const r = await fetch(url + (url.includes('?') ? '&' : '?') + 'fala=' + cfg.qual, { redirect: 'follow', cache: 'no-store', signal: ctrl.signal });
+          j = await r.json();
+        } catch (e) {
+          if (cfg.baixando !== ctrl) return;                      // foi trocado por uma resposta nova: nada a fazer
+          throw new Error(ctrl.signal.aborted ? 'a planilha demorou demais' : 'sem conexão');
+        } finally { clearTimeout(limite); if (cfg.baixando === ctrl) cfg.baixando = null; }
+        if (!j.b64) throw new Error(j.erro || 'sem áudio');
         const bin = atob(j.b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
         montar(new Blob([u8], { type: j.mime || 'audio/wav' }));
         await new Promise((ok) => { a.addEventListener('canplaythrough', ok, { once: true }); a.addEventListener('error', ok, { once: true }); a.load(); setTimeout(ok, 4000); });
@@ -1111,7 +1125,7 @@ function player(cfg) {
       atualizarFita();
     } catch (e) {
       bt.classList.remove('carregando', 'pronto'); bt.removeAttribute('aria-busy');
-      document.getElementById(cfg.txt).textContent = 'Não consegui baixar agora: ' + (e.message || 'erro') + '. Toque para tentar de novo.';
+      document.getElementById(cfg.txt).textContent = 'Não consegui baixar agora (' + (e.message || 'erro') + '). Toque ▶ para tentar de novo.';
     }
   };
 }
