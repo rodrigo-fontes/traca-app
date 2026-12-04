@@ -1228,10 +1228,11 @@ function cliqueTecla(grave, solta) {
       g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
       o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + dur + .01);
     };
-    if (solta) { estalo(.006, grave ? 2600 : 3400, 2.5, .18); corpo(grave ? 420 : 560, 300, .02, .03); return; }
-    estalo(.012, grave ? 1100 : 1600, 1.4, .55);                  // borracha + plástico
-    corpo(grave ? 170 : 230, grave ? 85 : 120, grave ? .06 : .045, grave ? .22 : .15);
-    corpo(grave ? 720 : 900, 500, .025, .05);
+    // microchave de fliperama: estalo seco e agudo nas duas pontas do curso, quase sem "corpo"
+    if (solta) { estalo(.003, grave ? 3800 : 4600, 3.5, .5); estalo(.002, 7000, 2, .18); corpo(grave ? 1300 : 1600, 900, .008, .02); return; }
+    estalo(.004, grave ? 3200 : 4000, 3, .9);                     // o "clique" da chave
+    estalo(.0025, 7500, 2, .3);                                   // brilho do estalo
+    corpo(grave ? 240 : 320, grave ? 160 : 220, grave ? .022 : .016, grave ? .07 : .05);   // só um toque de plástico
   } catch (e) { /* sem som */ }
 }
 document.querySelectorAll('#game .btn, #game .pilulas button').forEach((b) => {
