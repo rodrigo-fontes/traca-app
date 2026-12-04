@@ -4,7 +4,7 @@
 
 **O bichinho que come as páginas que você lê. Mora no país onde a história se passa, devora um livro de cada vez e conversa com você por voz.**
 
-![App](https://img.shields.io/badge/app-v39-e85a3c)
+![App](https://img.shields.io/badge/app-v40-e85a3c)
 ![PWA](https://img.shields.io/badge/PWA-iPhone%20%C2%B7%20Mac%20%C2%B7%20iPad-5A0FC8?logo=pwa&logoColor=white)
 ![Sem dados](https://img.shields.io/badge/reposit%C3%B3rio-sem%20dados%20nem%20chaves-22c55e)
 ![Gemini](https://img.shields.io/badge/voz-Gemini%20TTS-8E75B2?logo=googlegemini&logoColor=white)
@@ -58,7 +58,7 @@ Os números nos prints correspondem às legendas logo abaixo de cada um (as imag
 <img src="img/celular-traca.png" alt="O console da Traça com marcações numeradas" width="100%">
 
 **1** Tela de pontos 44×32, com os ícones em cima e embaixo<br>
-**2** LED: vermelho ligado, amarelo piscando enquanto ela pensa<br>
+**2** LEDs: o vermelho é o liga (amarelo piscando enquanto ela pensa); o verde pisca enquanto o app sincroniza com a planilha<br>
 **3** Direcional: os lados andam pelos ícones; cima e baixo trocam de fileira (numa tela aberta, passam as páginas)<br>
 **4** Chave de som (mudo ou som)<br>
 **5** **A** abre e **B** volta<br>

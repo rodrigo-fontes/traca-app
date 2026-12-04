@@ -616,6 +616,25 @@ html.traca-off #med,html.traca-off #luta{display:none!important}
 .game .lcd .confirma button{font:400 calc(var(--u,4px) * 2.6) Silkscreen,monospace;color:#22241c;background:#d6d2ad;border:0;border-radius:calc(var(--u,4px) * .8);padding:calc(var(--u,4px) * 1.4) calc(var(--u,4px) * 2.4);cursor:pointer}
 .game .lcd .confirma button.sim{background:#ff6a55;color:#fff}
 </style>
+<style id="console-sinc">
+/* ===== Sincronizando com a planilha: LED verde piscando e etiqueta na tela de pontos ===== */
+.marca i b+b.sincroniza{background:#3ddc6e!important;box-shadow:0 0 7px #3ddc6e!important;animation:ledPensa .45s steps(2,start) infinite}
+.marca i b+b.sincronizou{background:#3ddc6e!important;box-shadow:0 0 7px #3ddc6e!important}
+.marca i b+b.falhou{background:#ffb02e!important;box-shadow:0 0 7px #ffb02e!important}
+.lcd .sinc{position:absolute;z-index:5;left:50%;bottom:6%;transform:translateX(-50%);display:flex;align-items:center;gap:calc(var(--u,4px) * 1.2);
+  background:#22241c;color:#d6d2ad;font:400 calc(var(--u,4px) * 2.7) Silkscreen,monospace;letter-spacing:.06em;white-space:nowrap;
+  padding:calc(var(--u,4px) * .9) calc(var(--u,4px) * 2);border-radius:calc(var(--u,4px) * .6);box-shadow:0 0 0 1px #d6d2ad inset;pointer-events:none}
+.lcd .sinc[hidden]{display:none}
+.lcd .sinc i{display:block;width:calc(var(--u,4px) * 1.1);aspect-ratio:1;background:#d6d2ad;animation:sincPonto 1.2s steps(1) infinite}
+.lcd .sinc i:nth-child(2){animation-delay:.4s}.lcd .sinc i:nth-child(3){animation-delay:.8s}
+@keyframes sincPonto{0%,66%{opacity:.2}33%{opacity:1}}
+.lcd .sinc.grande{top:0;right:0;bottom:0;left:0;transform:none;flex-direction:column;justify-content:center;gap:calc(var(--u,4px) * 2.4);border-radius:inherit;
+  background:rgba(201,197,163,.92);color:#22241c;box-shadow:none;font-size:calc(var(--u,4px) * 3);text-align:center;white-space:normal}
+.lcd .sinc.grande .pontos{display:flex;gap:calc(var(--u,4px) * 1.6)}
+.lcd .sinc.grande i{width:calc(var(--u,4px) * 2.2);background:#22241c}
+.lcd .sinc .pontos{display:contents}
+.lcd .sinc.grande .pontos{display:flex}
+</style>
 </head>
 <body><div role="note" style="position:fixed;z-index:60;top:calc(env(safe-area-inset-top,0px) + 4px);left:6px;background:#2e2b6e;color:#ffd23f;font:700 11px/1 system-ui,sans-serif;padding:5px 8px;border-radius:8px;letter-spacing:.08em;pointer-events:none">TESTE</div>
 <button class="versao-nova" id="versaoNova" type="button" hidden>✨ Versão nova do app · toque para atualizar</button>
@@ -627,7 +646,7 @@ html.traca-off #med,html.traca-off #luta{display:none!important}
         <svg class="cauda" id="cauda" aria-hidden="true"><path id="caudaP"/></svg>
         <div class="pedeMic" id="pedeMic" role="dialog" aria-labelledby="pedeMicT" hidden>
           <b id="pedeMicT">🎙 A Traça quer ouvir você</b>
-          <span>Para conversar pelo botão FALAR, o app precisa do microfone. Ele só grava enquanto você segura o botão.</span>
+          <span>Para conversar pelo botão MIC, o app precisa do microfone. Ele só grava enquanto você segura o botão.</span>
           <div><button type="button" id="pedeMicSim">Permitir microfone</button><button type="button" id="pedeMicNao" class="sec">Agora não</button></div>
         </div>
         <div class="grava" id="grava" role="status" aria-live="polite" hidden>
@@ -647,7 +666,7 @@ html.traca-off #med,html.traca-off #luta{display:none!important}
             <div class="marca"><span>TELA DE PONTOS · 44×32</span><i aria-hidden="true"><b id="led"></b><b></b><em>BAT</em></i></div>
             <div class="lcd" id="lcd">
               <div class="icons" id="iconsTop"></div>
-              <div class="confirma" id="confirmaDesliga" role="alertdialog" aria-labelledby="confT"><b id="confT">DESLIGAR A TRAÇA?</b><p>Ela para de comer, falar e mandar avisos. Sua leitura continua contando e, quando você ligar de novo, ela volta de onde parou.</p><span><button type="button" class="sim" id="confSim">A · DESLIGAR</button><button type="button" id="confNao">B · CANCELAR</button></span></div><i class="apagado" aria-hidden="true"></i><i class="linha" aria-hidden="true"></i><div class="tela" id="tela"><canvas id="cv" aria-label="Tela da Traça"></canvas></div>
+              <div class="confirma" id="confirmaDesliga" role="alertdialog" aria-labelledby="confT"><b id="confT">DESLIGAR A TRAÇA?</b><p>Ela para de comer, falar e mandar avisos. Sua leitura continua contando e, quando você ligar de novo, ela volta de onde parou.</p><span><button type="button" class="sim" id="confSim">A · DESLIGAR</button><button type="button" id="confNao">B · CANCELAR</button></span></div><i class="apagado" aria-hidden="true"></i><i class="linha" aria-hidden="true"></i><div class="sinc" id="sinc" role="status" aria-live="polite" hidden><span class="pontos" aria-hidden="true"><i></i><i></i><i></i></span><span id="sincTxt">SINCRONIZANDO</span></div><div class="tela" id="tela"><canvas id="cv" aria-label="Tela da Traça"></canvas></div>
               <div class="icons" id="iconsBot"></div>
             </div>
           </div>
@@ -1099,7 +1118,7 @@ function ctxAudio() {
 // ---------- diagnóstico (Ajustes › Copiar diagnóstico) ----------
 // Guarda no aparelho os últimos acontecimentos de som, microfone e conversa (sem endereço nem chave), para
 // colar no chat quando algo der errado: assim a correção vem de dados, não de palpite.
-const APP_VERSAO = 'traca-teste-v39';
+const APP_VERSAO = 'traca-teste-v40';
 const DIAG = (() => { try { return JSON.parse(localStorage.getItem('traca-teste_diag') || '[]'); } catch (e) { return []; } })();
 function diag(ev, dados) {
   try {
@@ -1835,7 +1854,7 @@ document.getElementById('pedeMicSim').addEventListener('click', async () => {
     const st = await navigator.mediaDevices.getUserMedia({ audio: true });   // o aparelho mostra o pedido de permissão
     st.getTracks().forEach((t) => t.stop());                     // só pediu: não fica gravando
     sessaoAudio('auto');
-    aviso('Obrigada! Agora é só segurar FALAR 🎙', 8);
+    aviso('Obrigada! Agora é só segurar MIC 🎙', 8);
   } catch (e) { aviso('Sem microfone eu não te ouço. Dá para liberar depois nos Ajustes do aparelho.', 10); }
   guarda.por('micPedido', true); pedeMic.hidden = true;
 });
@@ -2068,7 +2087,7 @@ async function enviarGravacao() {
     else { conversando = false; aviso('Chegou! Toque ▶ para ouvir 🎧', 10); }   // o aparelho não deixou tocar sozinho: o texto só vem com a voz
   } catch (e) {
     progresso(false); conversando = false;
-    if (e && e.vazio) { somGravador('cancela'); aviso('Não ouvi nada 🙉 Segure FALAR e fale pertinho do celular.', 8); diag('cancelado: sem fala'); }   // nem envia, nem responde
+    if (e && e.vazio) { somGravador('cancela'); aviso('Não ouvi nada 🙉 Segure MIC e fale pertinho do celular.', 8); diag('cancelado: sem fala'); }   // nem envia, nem responde
     else { aviso('Não consegui falar com ela agora: ' + (e.message || 'erro'), 10); diag('erro conversa', { msg: String(e.message || '').slice(0, 120) }); }
   }
   finally {
@@ -2263,6 +2282,20 @@ function trocarApi(url, carregarAgora = true) {
   if (carregarAgora) return carregar();
 }
 
+// Sincronizando com a planilha: o 2º LED pisca verde e a tela mostra uma etiqueta (grande, se ainda não há dados no aparelho).
+// Fica até o servidor do Google acordar e responder (às vezes leva alguns segundos).
+let sincFim = null;
+function sinc(estado, texto, grande) {
+  if (typeof document === 'undefined') return;                   // simulador sem página
+  const el = document.getElementById('sinc'), led = document.querySelector('.marca i b+b'), txt = document.getElementById('sincTxt');
+  if (!el || !led) return;
+  clearTimeout(sincFim);
+  led.classList.remove('sincroniza', 'sincronizou', 'falhou');
+  if (estado === 'on') { txt.textContent = texto || 'SINCRONIZANDO'; el.classList.toggle('grande', !!grande); el.hidden = false; led.classList.add('sincroniza'); return; }
+  el.hidden = true; el.classList.remove('grande');
+  led.classList.add(estado === 'ok' ? 'sincronizou' : 'falhou');      // aceso por um instante: deu certo (verde) ou não (âmbar)
+  sincFim = setTimeout(() => led.classList.remove('sincronizou', 'falhou'), estado === 'ok' ? 1500 : 6000);
+}
 async function carregar(tentativa = 0) {
   if (consulta) return;
   clearTimeout(retentativa);
@@ -2276,6 +2309,7 @@ async function carregar(tentativa = 0) {
     return;
   }
   fonte((tentativa ? 'Tentando de novo…' : 'Buscando na planilha…') + salvoEm, false);
+  sinc('on', tentativa ? 'TENTANDO DE NOVO' : (copia ? 'SINCRONIZANDO' : 'CONECTANDO À PLANILHA'), !copia);
   const ctrl = new AbortController();
   consulta = ctrl;
   const limite = setTimeout(() => ctrl.abort(), 12000);
@@ -2283,6 +2317,7 @@ async function carregar(tentativa = 0) {
     const d = await jsonComPrazo(url, { cache: 'no-store', signal: ctrl.signal });
     if (consulta !== ctrl) return;
     if (d?.erro === 'chave') {
+      sinc('erro');
       fonte('A chave não confere. Mande /traca link de novo.' + salvoEm, false);
       return;
     }
@@ -2291,14 +2326,17 @@ async function carregar(tentativa = 0) {
     guarda.por('ultimo', d);
     exemplo(false);
     fonte('Ao vivo · atualizado ' + hhmm(new Date()), true);
+    sinc('ok');
   } catch (e) {
     if (consulta !== ctrl) return;
     mostrarCopia();
     if (tentativa < RETENTATIVAS.length) {
       fonte('A planilha está demorando… tentando de novo' + salvoEm, false);
+      sinc('on', 'PLANILHA DEMORANDO…', !copia);
       retentativa = setTimeout(() => carregar(tentativa + 1), RETENTATIVAS[tentativa]);
     } else {
       fonte('Sem conexão com a planilha' + salvoEm + '. Toque em Atualizar agora, nos Ajustes.', false);
+      sinc('erro');
     }
   } finally {
     clearTimeout(limite);
