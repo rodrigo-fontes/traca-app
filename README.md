@@ -4,7 +4,7 @@
 
 **O bichinho que come as páginas que você lê. Mora no país onde a história se passa, devora um livro de cada vez e conversa com você por voz.**
 
-![App](https://img.shields.io/badge/app-v36-e85a3c)
+![App](https://img.shields.io/badge/app-v37-e85a3c)
 ![PWA](https://img.shields.io/badge/PWA-iPhone%20%C2%B7%20Mac%20%C2%B7%20iPad-5A0FC8?logo=pwa&logoColor=white)
 ![Sem dados](https://img.shields.io/badge/reposit%C3%B3rio-sem%20dados%20nem%20chaves-22c55e)
 ![Gemini](https://img.shields.io/badge/voz-Gemini%20TTS-8E75B2?logo=googlegemini&logoColor=white)
@@ -39,6 +39,7 @@ A Traça é a parte de brincar do bot [**Roteiro de Leitura**](https://github.co
 | 🎙️ | **Conversa por voz** | segure **MIC**, pergunte qualquer coisa, e ela responde com a voz dela (que muda com a fase), com filtro de rádio |
 | 🧠 | **Lembra de você** | as últimas conversas e o que você contou ("vou ler no ônibus") |
 | 📊 | **Card, Mapa e Painel** | medidores, jornada, páginas por dia, meta, seções e recordes |
+| 💤 | **Opcional** | a chave **OFF · ON** no alto do console desliga a Traça: a tela apaga como uma TV de tubo, ela para de pedir comida, falar e mandar avisos (no app e no bot) e o tempo dela congela. A leitura continua contando; ao religar, ela acorda contando o que você leu |
 
 ---
 
@@ -63,7 +64,8 @@ Os números nos prints correspondem às legendas logo abaixo de cada um (as imag
 **5** **A** abre e **B** volta<br>
 **6** MIC: segure para conversar<br>
 **7** RESET: volta para a tela inicial da Traça e recarrega os dados<br>
-**8** Abas: Traça, Card, Mapa e Painel
+**8** Abas: Traça, Card, Mapa e Painel<br>
+**9** Chave vermelha **OFF · ON**: desliga a Traça (modo foco), com confirmação na tela
 
 Toque na tela para fazer carinho. No teclado: setas, Enter (A) e Esc (B). E o aparelho guarda um segredo nos botões: dizem que dá para ver o cartucho dela. 🕹️
 
@@ -193,8 +195,8 @@ flowchart LR
 ```
 
 - **Sem servidor próprio:** o app é estático (GitHub Pages) e conversa com a mesma implantação do Apps Script que atende o bot, por uma API com chave separada (`TRACA_SEGREDO`).
-- **Rápido:** o estado dela fica guardado por 10 minutos no servidor; quando você aperta MIC, o app já acorda o servidor. A resposta vem em duas partes: o texto (na hora) e a voz (logo depois). Seu áudio sobe em qualidade de telefone, sem o silêncio do começo e do fim.
-- **Funciona sem internet** com os últimos dados que abriu (service worker), e guarda as falas no aparelho para tocar na hora.
+- **Rápido:** o estado dela fica guardado por 10 minutos no servidor; quando você aperta MIC, o app já acorda o servidor. A resposta chega em duas etapas. O texto vem primeiro e a voz fica disponível depois. Seu áudio sobe em qualidade de telefone, sem o silêncio do começo e do fim.
+- **Sem internet**, o app pode abrir com os arquivos e os últimos dados que salvou no aparelho. Sincronizar com a planilha e iniciar uma nova conversa por voz exigem conexão.
 - **O servidor se atualiza sozinho:** toda versão nova do bot (e da API que este app usa) passa pelo bot de testes e se instala de madrugada no Apps Script; se o teste falhar, ele volta sozinho para a versão anterior. O app avisa no topo quando ele próprio tem versão nova.
 
 ---
@@ -204,8 +206,8 @@ flowchart LR
 ## 🔐 Privacidade
 
 - 🙈 **Este repositório não tem dados nem chaves.** Ele é gerado a partir do código do bot por `ferramentas/publicar_app.py`, que troca os dados reais pelos de exemplo e confere que nada pessoal vaza. As imagens acima são dos dados de exemplo.
-- 🔑 **O endereço da sua planilha** (com a chave) fica guardado **só no seu aparelho**. Para trocar a chave: `/traca nova chave` no Telegram.
-- 🧾 **O diagnóstico** (Ajustes › Copiar diagnóstico) traz só tempos, estados do som e erros, nunca o endereço nem a chave.
+- 🔑 **O link da Traça dá acesso aos dados do app.** O endereço salvo no aparelho aponta para a API do bot e inclui a chave usada para consultá-la. Guarde o link em particular. Se precisar trocar a chave, mande `/traca nova chave` no Telegram.
+- 🧾 **O diagnóstico** (Ajustes › Copiar diagnóstico) inclui a versão, informações do aparelho, estados do áudio, tempos e mensagens de erro. Revise o texto antes de compartilhá-lo.
 
 ---
 
