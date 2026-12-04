@@ -956,6 +956,7 @@ function posBalao() {
 // ---------- botões do aparelho ----------
 function apertar(b) {
   const el = document.getElementById('b' + b); el.classList.add('press'); setTimeout(() => el.classList.remove('press'), 120);
+  setTimeout(() => bip(b === 'C' ? 1300 : 1900, 45), 35);       // depois do clique da tecla, o bipe do aparelho (como num tamagotchi de verdade)
   if (nivel() === 'hiberna' && tela2 === null && b !== 'A') return;
   if (tela2 !== null) { if (b === 'C') tela2 = null; else if (tela2 === 1) pag = (pag + 1) % 6; }
   else if (b === 'A') sel = (sel + 1) % 8;
