@@ -773,14 +773,14 @@ let falaAte = 0, proxFala = 20, boca = null;
 const esc_ = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const balao = document.getElementById('balao');
 function fala(chave) {
-  if (conversando) return;
+  if (ocupadaFalando()) return;
   const lg = lingua(), f = FRASES[lg][CHAVE[chave]]; if (!f) return;
   const [orig, pron] = f, trad = TRAD[CHAVE[chave]];
   balao.innerHTML = '<b lang="' + esc_(lg) + '">' + esc_(orig) + '</b>' + (pron ? ' <span class="pron">' + esc_(pron) + '</span>' : '') + (lg === 'pt' ? '' : ' · ' + esc_(trad));
   balao.classList.add('on'); falaAte = tick + 12; bip(2600, 30, 2); requestAnimationFrame(posBalao);
 }
 function citacao() {
-  if (conversando) return;
+  if (ocupadaFalando()) return;
   if (!s.cit) return fala(saudacao());
   balao.innerHTML = '<span class="tit">Uma citação sua</span>“' + esc_(s.cit.texto.length > 160 ? s.cit.texto.slice(0, 157) + '…' : s.cit.texto) + '” <span class="pron">— ' + esc_(s.cit.livro) + '</span>';
   balao.classList.add('on'); falaAte = tick + 24; bip(2200, 40, 3); requestAnimationFrame(posBalao);
@@ -908,7 +908,7 @@ function passo() {                                     // relógio fixo: 2 quadr
   tick++;
   if (evento) { evento.q++; if (evento.q >= evento.fim) { const nx = evento.depois || null; evento = nx; if (nx && nx.ao) nx.ao(); } }
   if (tick >= falaAte) balao.classList.remove('on');
-  if (conversando) proxFala = Math.max(proxFala, 20);        // durante a conversa ela não fala sozinha
+  if (ocupadaFalando()) proxFala = Math.max(proxFala, 20);   // conversando ou tocando um áudio: ela não fala sozinha
   if (--proxFala <= 0) { proxFala = 50 + (Math.random() * 40 | 0); if (!evento && ['bem', 'fome'].includes(nivel()) && tela2 === null) (Math.random() < .25 ? citacao() : fala(saudacao())); }
   else if (['bem', 'doente', 'fome'].includes(nivel()) && s.fase !== 'casulo') {
     if (nivel() === 'doente' && tick % 2) { /* anda devagar */ }
@@ -1037,7 +1037,14 @@ function painel() {
   extrasCard(); atualizarFita(); mapa(); quadroPainel();
 }
 // ---------- players: último áudio enviado (seu) e último recebido (dela) ----------
-let falaAudio = null, falaQuando = '', envAudio = null, envQuando = '', envBlob = null;
+let falaAudio = null, falaQuando = '', envAudio = null, envQuando = '', envBlob = null, silencioAte = 0;
+// Enquanto você conversa ou ouve um áudio (e uns segundos depois), a Traça não solta falas nem citações por conta própria.
+function ocupadaFalando() {
+  let tocando = false;
+  try { tocando = [falaAudio, envAudio].some((x) => x && !x.paused); } catch (e) { return false; }   // ainda abrindo o app
+  if (tocando) silencioAte = Date.now() + 8000;
+  return conversando || tocando || Date.now() < silencioAte;
+}
 // Nome da fase do tamagotchi em que ela falou (Larvinha, Lagarta leitora…), e não o tipo de voz.
 const FASE_FALA = { ovo: 'Ovo', larvinha: 'Larvinha', lagarta: 'Lagarta leitora', casulo: 'Casulo', mariposa: 'Mariposa sábia', campea: 'Mariposa campeã' };
 const VOZ_FASE = { 'bebê': 'ovo', 'criança': 'larvinha', 'adolescente': 'lagarta', 'jovem adulta': 'casulo', 'adulta': 'mariposa', 'idosa': 'campea' };
