@@ -535,7 +535,7 @@ nav.abas button[aria-selected=true]{color:#a83117!important}
               <button class="lin" data-t="banquete">Nocaute e mudança</button><button class="lin" data-t="fase">Próxima fase</button>
               <button class="lin" data-t="viagem">Países visitados</button><button class="lin" data-t="real">Voltar aos dados reais</button>
             </div>
-            <p class="dica" id="appVersao">Versão do app: 03/12 16h45</p>
+            <p class="dica" id="appVersao">Versão do app: 03/12 22h00 (v24)</p>
             <p class="dica">No aparelho: <b>›</b> passa de ícone, <b>↵</b> abre, <b>‹</b> volta; toque na Traça para fazer carinho. No PC: setas, Enter, Esc e as teclas 1 a 4 para as abas.</p>
           </div>
         </details>
@@ -804,13 +804,13 @@ function ctxAudio() {
   if (audio.state !== 'running') { try { audio.resume(); } catch (e) { /* tenta no próximo toque */ } }
   return audio;
 }
-function bip(f = 1800, ms = 60, n = 1) {
+function bip(f = 1800, ms = 60, n = 1, atraso = 0, vol = .05) {
   if (!som) return;
   try {
     ctxAudio();
     for (let i = 0; i < n; i++) {
-      const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * ms * 1.6 / 1000;
-      o.type = 'square'; o.frequency.value = f; g.gain.value = .05; o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + ms / 1000);
+      const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + atraso + i * ms * 1.6 / 1000;
+      o.type = 'square'; o.frequency.value = f; g.gain.value = vol; o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + ms / 1000);
     }
   } catch (e) { /* um som que falhou não desliga os outros (antes, uma falha calava o aparelho até reabrir) */ }
 }
@@ -956,7 +956,6 @@ function posBalao() {
 // ---------- botões do aparelho ----------
 function apertar(b) {
   const el = document.getElementById('b' + b); el.classList.add('press'); setTimeout(() => el.classList.remove('press'), 120);
-  setTimeout(() => bip(b === 'C' ? 1300 : 1900, 45), 35);       // depois do clique da tecla, o bipe do aparelho (como num tamagotchi de verdade)
   if (nivel() === 'hiberna' && tela2 === null && b !== 'A') return;
   if (tela2 !== null) { if (b === 'C') tela2 = null; else if (tela2 === 1) pag = (pag + 1) % 6; }
   else if (b === 'A') sel = (sel + 1) % 8;
@@ -971,7 +970,7 @@ function apertar(b) {
 ['A', 'B', 'C'].forEach((b) => document.getElementById('b' + b).addEventListener('click', () => apertar(b)));
 addEventListener('keydown', (e) => {
   const k = { ArrowRight: 'A', ArrowDown: 'A', Enter: 'B', ' ': 'B', ArrowLeft: 'C', Escape: 'C', Backspace: 'C' }[e.key];
-  if (k && !e.target.closest('input, button, summary, .acoes, nav') && (largo() || atual === 0)) { e.preventDefault(); apertar(k); }
+  if (k && !e.target.closest('input, button, summary, .acoes, nav') && (largo() || atual === 0)) { e.preventDefault(); bipTecla(k); apertar(k); }
 });
 tela.addEventListener('click', () => {                 // carinho
   if (tela2 !== null || ['hiberna', 'dorme'].includes(nivel())) return;
@@ -1264,6 +1263,9 @@ function progresso(liga) {
 let conversando = false;
 const aviso = (t, ticks) => { balao.innerHTML = esc_(t); balao.classList.add('on'); falaAte = tick + (ticks || 6); requestAnimationFrame(posBalao); };
 // Clique discreto de tecla de plástico (respeita a chave SOM) + animação de apertar, em todos os controles do console.
+// O bipe do aparelho depois do clique da tecla (como num tamagotchi de verdade). Marcado no relógio do
+// próprio áudio, no mesmo toque: no iPhone um som disparado por setTimeout fora do toque pode não sair.
+function bipTecla(b) { bip(b === 'C' ? 1300 : 1900, 50, 1, .04, .09); }
 function cliqueTecla(grave, solta) {
   // Botão de controle de videogame: ao apertar, um "toc" abafado de borracha batendo no plástico;
   // ao soltar, um "tic" leve. Feito de ruído curto filtrado + o corpo grave do plástico.
@@ -1294,6 +1296,7 @@ function cliqueTecla(grave, solta) {
 document.querySelectorAll('#game .btn, #game .pilulas button').forEach((b) => {
   b.addEventListener('pointerdown', () => {
     cliqueTecla(b.classList.contains('btn'));
+    if (/^b[ABC]$/.test(b.id)) bipTecla(b.id[1]);
     b.classList.remove('apertou'); void b.offsetWidth; b.classList.add('apertou');
   });
   b.addEventListener('pointerup', () => cliqueTecla(b.classList.contains('btn'), true));
