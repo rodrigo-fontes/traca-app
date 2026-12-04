@@ -385,6 +385,13 @@ nav.abas button[aria-selected=true]{color:#a83117!important}
 .grava small{font:600 10.5px Nunito,system-ui,sans-serif;letter-spacing:0;opacity:.85}
 .grava.cancelar{background:rgba(120,30,18,.92)}.grava.cancelar small{opacity:1;color:#fff}
 #sFalar.gravando span.mic{background:radial-gradient(circle at 35% 30%,#ff9a85,#ff3b22 70%,#b5200d)!important}
+/* gravando: o botão fica afundado (apertado) até soltar, e volta com um pulinho */
+#sFalar span.mic{transition:translate .12s cubic-bezier(.3,1.6,.5,1),scale .12s,box-shadow .12s,filter .12s!important}
+#sFalar.gravando span.mic{transform:none!important;translate:0 3px;scale:.93;filter:brightness(.92);
+  box-shadow:inset 0 3px 5px rgba(0,0,0,.4),inset 0 -1px 0 rgba(255,255,255,.2),0 0 0 3px rgba(110,28,10,.28),0 0 0 rgba(90,20,5,0)!important;
+  animation:gravandoAfundado 1s ease-in-out infinite!important}
+@keyframes gravandoAfundado{50%{box-shadow:inset 0 3px 5px rgba(0,0,0,.4),0 0 0 3px rgba(110,28,10,.28),0 0 0 9px rgba(255,59,34,.28)}}
+#sFalar.gravando{translate:0 1px}
 /* progresso da conversa: em cima da Traça, no lugar dos balões */
 .envio{position:absolute;z-index:5;display:grid;gap:5px;padding:7px 10px 8px;border-radius:8px;background:rgba(34,36,28,.88);color:#c9c5a3;font:400 11px Silkscreen,monospace;letter-spacing:.05em;text-align:center;box-shadow:0 2px 0 rgba(0,0,0,.3)}
 .envio[hidden]{display:none}
@@ -535,7 +542,7 @@ nav.abas button[aria-selected=true]{color:#a83117!important}
               <button class="lin" data-t="banquete">Nocaute e mudança</button><button class="lin" data-t="fase">Próxima fase</button>
               <button class="lin" data-t="viagem">Países visitados</button><button class="lin" data-t="real">Voltar aos dados reais</button>
             </div>
-            <p class="dica" id="appVersao">Versão do app: 03/12 22h30 (v26)</p>
+            <p class="dica" id="appVersao">Versão do app: 03/12 22h45 (v27)</p>
             <p class="dica">No aparelho: <b>›</b> passa de ícone, <b>↵</b> abre, <b>‹</b> volta; toque na Traça para fazer carinho. No PC: setas, Enter, Esc e as teclas 1 a 4 para as abas.</p>
           </div>
         </details>
@@ -799,7 +806,19 @@ let audio = null, som = guarda.ler('som') !== false;
 // Atenção: a sessão de áudio "playback" do iPhone DESLIGA o microfone. Por isso fica no automático e só vira
 // "play-and-record" enquanto grava (sessaoAudio).
 function sessaoAudio(tipo) { try { if (navigator.audioSession && navigator.audioSession.type !== tipo) navigator.audioSession.type = tipo; } catch (e) { /* Safari antigo */ } }
+// No iPhone, depois de usar o microfone o contexto de áudio pode ficar "interrompido" e não voltar com resume():
+// dentro de um toque, um contexto que não está tocando é trocado por um novo (criado no toque, ele já nasce ligado).
+let ultimoToque = 0;
+['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach((n) => addEventListener(n, () => { ultimoToque = Date.now(); }, { capture: true }));
+function ctxNovo() {
+  try { if (audio && audio.state !== 'closed') audio.close(); } catch (e) { /* nada */ }
+  audio = null; return ctxAudio();
+}
 function ctxAudio() {
+  if (audio && audio.state !== 'running' && (audio.state === 'closed' || Date.now() - ultimoToque < 1500)) {
+    try { if (audio.state !== 'closed') audio.close(); } catch (e) { /* nada */ }
+    audio = null;
+  }
   audio = audio || new (window.AudioContext || window.webkitAudioContext)();
   if (audio.state !== 'running') { try { audio.resume(); } catch (e) { /* tenta no próximo toque */ } }
   return audio;
@@ -1139,17 +1158,21 @@ class TocadorWA {
   play() {
     const ctx = ctxAudio();
     if (!this.buf) return Promise.reject(new Error('sem áudio'));
-    this._parar();
-    const f = ctx.createBufferSource(); f.buffer = this.buf; f.connect(ctx.destination); this.fonte = f;
-    this.inicio = ctx.currentTime - this.pos;
-    f.onended = () => { if (this.fonte !== f) return; this.fonte = null; this.paused = true; this.pos = 0; clearInterval(this._t); this._emit('ended'); this._emit('pause'); };
-    f.start(0, this.pos); this.paused = false;
-    clearInterval(this._t); this._t = setInterval(() => this._emit('timeupdate'), 200);
-    this._emit('play');
-    if (ctx.state === 'running') return Promise.resolve();
+    // Só começa (e só avisa "tocando": ícone de pausa e texto no balão) depois que o som está mesmo saindo.
+    const tocar = () => {
+      const c = audio || ctx;
+      this._parar();
+      const f = c.createBufferSource(); f.buffer = this.buf; f.connect(c.destination); this.fonte = f;
+      this.inicio = c.currentTime - this.pos;
+      f.onended = () => { if (this.fonte !== f) return; this.fonte = null; this.paused = true; this.pos = 0; clearInterval(this._t); this._emit('ended'); this._emit('pause'); };
+      f.start(0, this.pos); this.paused = false;
+      clearInterval(this._t); this._t = setInterval(() => this._emit('timeupdate'), 200);
+      this._emit('play');
+    };
+    if (ctx.state === 'running') { tocar(); return Promise.resolve(); }
     return Promise.race([ctx.resume().then(() => { if (ctx.state !== 'running') throw 0; }),          // sem toque recente, o aparelho pode não deixar
-      new Promise((_, nao) => setTimeout(nao, 1200))]).catch(() => {
-        this._parar(); this.paused = true; clearInterval(this._t);
+      new Promise((_, nao) => setTimeout(nao, 1200))]).then(tocar, () => {
+        this._parar(); this.paused = true; clearInterval(this._t); this._emit('pause');
         const e = new Error('o aparelho pediu um toque'); e.name = 'NotAllowedError'; throw e;
       });
   }
@@ -1411,6 +1434,7 @@ function pararGravar(cancelar) {
   try { gravador.stop(); } catch (e) { /* já parado */ }
   try { gravador.fluxo.getTracks().forEach((t) => t.stop()); } catch (e) { /* já fechado */ }   // fecha o microfone já
   sessaoAudio('auto');
+  try { ctxNovo(); } catch (e) { /* sem som */ }                  // contexto novo, criado no toque: a resposta pode tocar sozinha no alto-falante
   somGravador(cancelar ? 'cancela' : 'envia');                     // com o microfone fechado, o som sai no alto-falante
 }
 // Converte o que foi gravado (webm/mp4, conforme o navegador) em WAV 8 kHz mono (qualidade de telefone: basta para fala e envia rápido).
@@ -1467,12 +1491,16 @@ async function enviarGravacao() {
       const fp = document.getElementById('fPlay'); fp.classList.add('carregando'); fp.classList.remove('pronto');
       document.getElementById('fInfo').textContent = '🎙 Gravando a voz dela…';
       try {
-        const r2 = await fetch(url + (url.includes('?') ? '&' : '?') + 'voz=1', { redirect: 'follow', cache: 'no-store' });
-        const j2 = await r2.json();
-        if (!j2.b64) throw new Error(j2.erro || 'sem voz');
+        const pedir = async () => { const r2 = await fetch(url + (url.includes('?') ? '&' : '?') + 'voz=1', { redirect: 'follow', cache: 'no-store' }); return r2.json(); };
+        let j2; try { j2 = await pedir(); } catch (e) { j2 = await pedir(); }   // a conexão caiu: pede de novo (o servidor devolve a mesma voz)
+        if (!j2.b64) { const x = new Error(j2.erro || 'sem voz'); x.semVoz = !!j2.texto; throw x; }
         j = Object.assign({}, j, j2);
-      } catch (e) {                                                  // sem voz: pelo menos a resposta escrita
-        progresso(false); conversando = false; aviso(j.texto || 'Ela ficou sem voz agora.', 40); return;
+      } catch (e) {                                                  // a voz falhou de vez: a resposta escrita; só a conexão: espera o ▶
+        progresso(false); conversando = false;
+        aviso(e.semVoz ? j.texto : 'Ela respondeu, mas a voz não chegou. Toque ▶ embaixo para ouvir.', e.semVoz ? 40 : 12);
+        document.getElementById('fInfo').textContent = 'A voz não chegou. Toque ▶ para tentar ouvir.';
+        try { carregar(); } catch (x) { /* nada */ }                 // atualiza o player com a última fala guardada
+        return;
       } finally { fp.classList.remove('carregando'); }
     }
     const quando = j.quando || agora;
