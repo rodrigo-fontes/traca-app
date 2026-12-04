@@ -851,7 +851,7 @@ function ctxAudio() {
 // ---------- diagnóstico (Ajustes › Copiar diagnóstico) ----------
 // Guarda no aparelho os últimos acontecimentos de som, microfone e conversa (sem endereço nem chave), para
 // colar no chat quando algo der errado: assim a correção vem de dados, não de palpite.
-const APP_VERSAO = 'traca-v34';
+const APP_VERSAO = 'traca-v35';
 const DIAG = (() => { try { return JSON.parse(localStorage.getItem('traca_diag') || '[]'); } catch (e) { return []; } })();
 function diag(ev, dados) {
   try {
@@ -1159,24 +1159,31 @@ const chaveFala = (qual, quando) => 'https://traca.local/fala/' + qual + '/' + e
 async function lerFalaGuardada(qual, quando) {
   const m = falasMem[qual];
   if (m && m.quando === quando) return m.blob;
-  try { const r = await caches.open('traca-falas').then((c) => c.match(chaveFala(qual, quando))); if (r) { const b = await r.blob(); falasMem[qual] = { quando, blob: b }; return b; } } catch (e) { /* sem armazenamento */ }
+  try { const r = await caches.open('traca-falas-v2').then((c) => c.match(chaveFala(qual, quando))); if (r) { const b = await r.blob(); falasMem[qual] = { quando, blob: b }; return b; } } catch (e) { /* sem armazenamento */ }
   return null;
 }
 async function guardarFala(qual, quando, blob) {
   falasMem[qual] = { quando, blob };
   try {
-    const c = await caches.open('traca-falas');
+    const c = await caches.open('traca-falas-v2');
     (await c.keys()).forEach((k) => { if (k.url.indexOf('/fala/' + qual + '/') > 0 && k.url !== chaveFala(qual, quando)) c.delete(k); });   // só a última de cada
     await c.put(chaveFala(qual, quando), new Response(blob, { headers: { 'Content-Type': blob.type || 'audio/wav' } }));
   } catch (e) { /* sem armazenamento: fica só na memória */ }
 }
 async function obterFala(qual, quando, signal) {
-  const g = await lerFalaGuardada(qual, quando);
-  if (g) return g;
+  const origem = conexao;
   const url = guarda.ler('api');
-  const r = await fetch(url + (url.includes('?') ? '&' : '?') + 'fala=' + qual, { redirect: 'follow', cache: 'no-store', signal });
-  const j = await r.json();
+  if (!url) throw new Error('planilha desligada');
+  const g = await lerFalaGuardada(qual, quando);
+  if (origem !== conexao) throw new Error('conexão alterada');
+  if (g) return g;
+  const endereco = new URL(url);
+  endereco.searchParams.set('fala', qual);
+  endereco.searchParams.set('quando', quando);
+  const j = await jsonComPrazo(endereco.href, { cache: 'no-store', signal }, 12000);
+  if (origem !== conexao) throw new Error('conexão alterada');
   if (!j.b64) throw new Error(j.erro || 'sem áudio');
+  if (j.quando !== quando) throw new Error('gravação mudou; atualize a Traça');
   const bin = atob(j.b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
   const blob = new Blob([u8], { type: j.mime || 'audio/wav' });
   guardarFala(qual, quando, blob);
@@ -1186,11 +1193,13 @@ const preBaixando = {};
 async function preBaixar(qual, quando, bt, ouvida) {
   if (!quando || preBaixando[qual] === quando) return;
   preBaixando[qual] = quando;
+  const origem = conexao;
   try {
     await obterFala(qual, quando);
+    if (origem !== conexao || preBaixando[qual] !== quando) return;
     const b = document.getElementById(bt);
     if (!ouvida && b && !b.classList.contains('carregando')) b.classList.add('pronto');   // ▶ azul: pronto para tocar
-  } catch (e) { preBaixando[qual] = ''; }                         // tenta de novo na próxima atualização
+  } catch (e) { if (origem === conexao && preBaixando[qual] === quando) preBaixando[qual] = ''; }                         // tenta de novo na próxima atualização
 }
 
 // Toca um áudio pelo Web Audio (o mesmo "alto-falante" dos cliques, já liberado pelos toques). No iPhone isso
@@ -1832,6 +1841,7 @@ function mostrarCopia() {
 }
 
 function trocarApi(url, carregarAgora = true) {
+  if (carregarAgora && url) guarda.por('apiDesligada', null);
   if (url !== guarda.ler('api')) {
     conexao++;
     clearTimeout(retentativa);
@@ -1904,7 +1914,9 @@ document.getElementById('bAtu').addEventListener('click', () => { teste = null; 
   if (!m) return;
   try {
     const v = decodeURIComponent(m[1]);
-    if (okApi(v)) trocarApi(v, false);
+    const desligada = guarda.ler('apiDesligada');                 // só o endereço que você desligou fica bloqueado
+    if (desligada && (desligada === true || desligada === v)) return;   // um link novo (ex.: depois de /traca nova chave) liga de novo
+    if (okApi(v)) { guarda.por('apiDesligada', null); trocarApi(v, false); }
   } catch (e) { /* link quebrado: ignora */ }
   // O link fica na barra de propósito: o "Adicionar ao Dock" do Safari leva o endereço inteiro, e o app instalado já
   // abre ligado (ele não enxerga o que o Safari guardou). A chave vem depois do #, que nunca vai para o servidor.
@@ -1935,7 +1947,19 @@ document.getElementById('bColar').addEventListener('click', async () => {
   } catch (e) { cfgMsg.textContent = 'Não consegui ler o que foi copiado. Cole no campo acima (Cmd+V) e toque em Salvar e ligar.'; }
 });
 document.getElementById('bVer').addEventListener('click', (e) => { const ver = iApi.type === 'password'; iApi.type = ver ? 'text' : 'password'; e.currentTarget.textContent = ver ? 'Esconder' : 'Mostrar'; });
-document.getElementById('bTirar').addEventListener('click', () => { iApi.value = ''; cfgMsg.textContent = 'Desligado: o endereço foi apagado deste aparelho.'; trocarApi(null); });
+function desligarApi() {
+  guarda.por('apiDesligada', guarda.ler('api') || true);
+  const url = new URL(location.href);
+  const partes = url.hash.slice(1).split('&').filter((p) => !p.startsWith('api='));
+  url.hash = partes.join('&');
+  try { history.replaceState(history.state, '', url); } catch (e) { /* a preferência local ainda bloqueia a reconexão */ }
+  return trocarApi(null);
+}
+document.getElementById('bTirar').addEventListener('click', () => {
+  iApi.value = '';
+  cfgMsg.textContent = 'Desligado: o endereço foi apagado deste aparelho.';
+  desligarApi();
+});
 
 // ---------- animações dos eventos ----------
 function evoluir() {                                   // mudança de fase: pisca, reaparece nova e comemora
