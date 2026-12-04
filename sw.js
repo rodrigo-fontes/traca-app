@@ -10,6 +10,7 @@ const lento = (ms) => new Promise((_, nao) => setTimeout(() => nao(new Error('le
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;     // API e fontes: direto da rede
+  if (!u.pathname.startsWith(new URL('./', location).pathname) || (u.pathname.includes('/teste/') && !location.pathname.includes('/teste/'))) return;   // a versão de teste tem o próprio service worker
   if (e.request.mode === 'navigate') {
     // Abrir o app: rede (até 4 s), senão a cópia guardada. Nunca devolve uma resposta redirecionada
     // (o Safari do iPhone mostra tela branca nesse caso).
