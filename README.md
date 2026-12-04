@@ -4,7 +4,7 @@
 
 **O bichinho que come as páginas que você lê. Mora no país onde a história se passa, devora um livro de cada vez e conversa com você por voz.**
 
-![App](https://img.shields.io/badge/app-v32-e85a3c)
+![App](https://img.shields.io/badge/app-v35-e85a3c)
 ![PWA](https://img.shields.io/badge/PWA-iPhone%20%C2%B7%20Mac%20%C2%B7%20iPad-5A0FC8?logo=pwa&logoColor=white)
 ![Sem dados](https://img.shields.io/badge/reposit%C3%B3rio-sem%20dados%20nem%20chaves-22c55e)
 ![Gemini](https://img.shields.io/badge/voz-Gemini%20TTS-8E75B2?logo=googlegemini&logoColor=white)
@@ -46,33 +46,48 @@ A Traça é a parte de brincar do bot [**Roteiro de Leitura**](https://github.co
 
 ## 📸 Tour
 
+Os números nos prints correspondem às legendas logo abaixo de cada um (as imagens usam os dados de exemplo).
+
 <table>
 <tr>
 <td width="33%" valign="top">
 
 **🐛 O console**
 
-<img src="img/celular-traca.png" alt="O console da Traça com a tela de pontos" width="100%">
+<img src="img/celular-traca.png" alt="O console da Traça com marcações numeradas" width="100%">
 
-Tela de pontos 44×32, chave de som, botão FALAR e os três botões do aparelho: **‹** volta, **↵** abre, **›** passa de ícone. Toque nela para fazer carinho.
+**1** Tela de pontos 44×32, com os ícones em cima e embaixo<br>
+**2** LED: vermelho ligado, amarelo piscando enquanto ela pensa<br>
+**3** Chave de som<br>
+**4** FALAR: segure para conversar<br>
+**5** RESET: recarrega os dados da planilha<br>
+**6** Botões do aparelho: **‹** volta, **↵** abre, **›** passa de ícone<br>
+**7** Abas: Traça, Card, Mapa e Painel
+
+Toque na tela para fazer carinho.
 
 </td>
 <td width="33%" valign="top">
 
 **🪪 Card**
 
-<img src="img/celular-card.png" alt="Card com medidores, prato do dia e jornada" width="100%">
+<img src="img/celular-card.png" alt="Card com marcações numeradas" width="100%">
 
-Fase e listras, humor, os quatro medidores, o prato do dia (quanto falta e em que refeição) e a jornada no roteiro.
+**1** Retrato, país onde ela mora, fase, listras e humor<br>
+**2** Barra do roteiro, com as listras da fase<br>
+**3** Os quatro medidores: fome, energia, humor e sabedoria<br>
+**4** Prato do dia: quanto falta, em que refeição, pratos limpos e previsão
 
 </td>
 <td width="33%" valign="top">
 
 **🗺️ Mapa**
 
-<img src="img/celular-mapa.png" alt="Passaporte com o mapa-múndi" width="100%">
+<img src="img/celular-mapa.png" alt="Passaporte com marcações numeradas" width="100%">
 
-O passaporte: países visitados pelos livros, onde ela mora agora e os continentes.
+**1** Mapa-múndi: países visitados, os que estão no roteiro e onde ela mora<br>
+**2** Passaporte: um carimbo por país, com os livros lidos de cada um<br>
+**3** Continentes
 
 </td>
 </tr>
@@ -81,27 +96,34 @@ O passaporte: países visitados pelos livros, onde ela mora agora e os continent
 
 **📊 Painel**
 
-<img src="img/celular-painel.png" alt="Painel com páginas por dia, meta e recordes" width="100%">
+<img src="img/celular-painel.png" alt="Painel com marcações numeradas" width="100%">
 
-Páginas por dia nos últimos 30 dias, meta (adiantado ou atrasado), seções e recordes.
+**1** Páginas por dia nos últimos 30 dias, com a média<br>
+**2** Meta: data-alvo, páginas necessárias × seu ritmo e o selo adiantado/atrasado<br>
+**3** Seções do roteiro, com progresso e previsão (mais abaixo: recordes)
 
 </td>
 <td width="33%" valign="top">
 
 **💭 Pensando**
 
-<img src="img/celular-pensando.png" alt="A Traça pensando, com reticências e LED amarelo" width="100%">
+<img src="img/celular-pensando.png" alt="A Traça pensando, com marcações numeradas" width="100%">
 
-Depois que você fala: "…" em cima da cabeça, o LED pisca amarelo e uma barrinha mostra a etapa.
+**1** A etapa: enviando, ouvindo e pensando, com a barrinha<br>
+**2** O LED pisca amarelo<br>
+**3** FALAR: segure para falar de novo
+
+E "…" em cima da cabeça dela.
 
 </td>
 <td width="33%" valign="top">
 
 **💬 Falando**
 
-<img src="img/celular-falando.png" alt="A Traça respondendo, com balão de quadrinhos" width="100%">
+<img src="img/celular-falando.png" alt="A Traça respondendo, com marcações numeradas" width="100%">
 
-A resposta chega num balão de HQ: a legenda acompanha a voz, palavra por palavra, e a boca mexe com o volume.
+**1** Balão de HQ: a legenda acompanha a voz, palavra por palavra, e a boca mexe com o volume<br>
+**2** FALAR de novo para responder
 
 </td>
 </tr>
@@ -109,7 +131,9 @@ A resposta chega num balão de HQ: a legenda acompanha a voz, palavra por palavr
 
 **💻 No Mac e no iPad**, o console fica fixo à esquerda e as abas em cima:
 
-<img src="img/mac.png" alt="A Traça no Mac, com o console e o Card lado a lado" width="100%">
+<img src="img/mac.png" alt="A Traça no Mac, com marcações numeradas" width="100%">
+
+**1** O console, sempre à vista · **2** Abas · **3** A aba aberta (aqui, o Card)
 
 ---
 
@@ -170,6 +194,7 @@ flowchart LR
 - **Sem servidor próprio:** o app é estático (GitHub Pages) e conversa com a mesma implantação do Apps Script que atende o bot, por uma API com chave separada (`TRACA_SEGREDO`).
 - **Rápido:** o estado dela fica guardado por 10 minutos no servidor; quando você aperta FALAR, o app já acorda o servidor. A resposta vem em duas partes: o texto (na hora) e a voz (logo depois). Seu áudio sobe em qualidade de telefone, sem o silêncio do começo e do fim.
 - **Funciona sem internet** com os últimos dados que abriu (service worker), e guarda as falas no aparelho para tocar na hora.
+- **O servidor se atualiza sozinho:** toda versão nova do bot (e da API que este app usa) passa pelo bot de testes e se instala de madrugada no Apps Script; se o teste falhar, ele volta sozinho para a versão anterior. O app avisa no topo quando ele próprio tem versão nova.
 
 ---
 
