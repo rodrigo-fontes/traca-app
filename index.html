@@ -392,6 +392,7 @@ nav.abas button[aria-selected=true]{color:#a83117!important}
   animation:gravandoAfundado 1s ease-in-out infinite!important}
 @keyframes gravandoAfundado{50%{box-shadow:inset 0 3px 5px rgba(0,0,0,.4),0 0 0 3px rgba(110,28,10,.28),0 0 0 9px rgba(255,59,34,.28)}}
 #sFalar.gravando{translate:0 1px}
+.grava.abrindo .rec{opacity:.35;animation:none}
 /* progresso da conversa: em cima da Traça, no lugar dos balões */
 .envio{position:absolute;z-index:5;display:grid;gap:5px;padding:7px 10px 8px;border-radius:8px;background:rgba(34,36,28,.88);color:#c9c5a3;font:400 11px Silkscreen,monospace;letter-spacing:.05em;text-align:center;box-shadow:0 2px 0 rgba(0,0,0,.3)}
 .envio[hidden]{display:none}
@@ -542,7 +543,7 @@ nav.abas button[aria-selected=true]{color:#a83117!important}
               <button class="lin" data-t="banquete">Nocaute e mudança</button><button class="lin" data-t="fase">Próxima fase</button>
               <button class="lin" data-t="viagem">Países visitados</button><button class="lin" data-t="real">Voltar aos dados reais</button>
             </div>
-            <p class="dica" id="appVersao">Versão do app: 03/12 22h50 (v28)</p>
+            <p class="dica" id="appVersao">Versão do app: 03/12 23h00 (v29)</p>
             <p class="dica">No aparelho: <b>›</b> passa de ícone, <b>↵</b> abre, <b>‹</b> volta; toque na Traça para fazer carinho. No PC: setas, Enter, Esc e as teclas 1 a 4 para as abas.</p>
           </div>
         </details>
@@ -1356,7 +1357,7 @@ function somGravador(tipo) {
       g.gain.setValueAtTime(0.0001, t + ini); g.gain.exponentialRampToValueAtTime(vol || .12, t + ini + .015); g.gain.exponentialRampToValueAtTime(0.0001, t + ini + dur);
       o.connect(g); g.connect(audio.destination); o.start(t + ini); o.stop(t + ini + dur + .02);
     };
-    if (tipo === 'grava') { nota(660, 660, 0, .08); nota(990, 990, .09, .12); }
+    if (tipo === 'grava') { nota(660, 660, 0, .06); nota(990, 990, .065, .08); }   // curto: termina antes de o microfone abrir
     else if (tipo === 'envia') { nota(990, 990, 0, .07); nota(1400, 2400, .08, .16, 'triangle', .08); }
     else if (tipo === 'cancela') { nota(500, 260, 0, .22, 'triangle', .1); }
   } catch (e) { /* sem som */ }
@@ -1395,14 +1396,18 @@ let pedindoGravar = false;
 async function comecarGravar() {
   if (gravador || pedindoGravar || bFalar.classList.contains('enviando')) return;
   pedindoGravar = true;
+  // O bip toca na hora (o microfone ainda está fechado, então ele sai alto) e o microfone abre AO MESMO TEMPO, sem esperar:
+  // o painel mostra "Abrindo…" até a gravação começar de verdade e então "Fale agora" (o começo, com o resto do bip, é cortado).
   sessaoAudio('auto'); somGravador('grava');
   bFalar.classList.add('gravando');
-  await new Promise((ok) => setTimeout(ok, 230));                 // deixa o bip tocar inteiro (e não entrar na gravação)
-  if (!pedindoGravar) { bFalar.classList.remove('gravando'); return; }   // cancelado durante o bip: nada a gravar
-  pedindoGravar = false;
+  balao.classList.remove('on'); posBalao();
+  ondaHist = []; gravaEl.classList.remove('cancelar'); gravaEl.classList.add('abrindo'); gravaEl.hidden = false; posGrava();
+  gravaTempo.textContent = 'abrindo…'; document.getElementById('gravaDica').textContent = 'Abrindo o microfone…';
   try {
     sessaoAudio('play-and-record');
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    if (!pedindoGravar) { stream.getTracks().forEach((t) => t.stop()); sessaoAudio('auto'); return; }   // cancelado enquanto abria
+    pedindoGravar = false;
     pedacos = []; gravador = new MediaRecorder(stream); gravador.fluxo = stream; vaiCancelar = false;
     gravador.ondataavailable = (e) => { if (e.data && e.data.size) pedacos.push(e.data); };
     gravador.onstop = () => { stream.getTracks().forEach((t) => t.stop()); sessaoAudio('auto'); if (gravador && gravador.cancelado) { gravador = null; return; } enviarGravacao(); };
@@ -1410,14 +1415,14 @@ async function comecarGravar() {
       ctxAudio();
       analisador = audio.createAnalyser(); analisador.fftSize = 512; audio.createMediaStreamSource(stream).connect(analisador);
     } catch (e) { analisador = null; }
-    gravador.start(); inicioGrav = Date.now(); bFalar.classList.add('gravando'); conversando = true;
-    balao.classList.remove('on'); posBalao();
-    ondaHist = []; gravaEl.classList.remove('cancelar'); gravaEl.hidden = false; posGrava();
-    document.getElementById('gravaDica').textContent = modoToque ? 'Toque de novo para enviar' : 'Solte para enviar · arraste para o lado para cancelar';
+    gravador.start(); inicioGrav = Date.now(); conversando = true;
+    gravaEl.classList.remove('abrindo');
+    document.getElementById('gravaDica').textContent = modoToque ? 'Fale agora · toque de novo para enviar' : 'Fale agora · solte para enviar · arraste para o lado para cancelar';
+    try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) { /* sem vibração */ }
     cancelAnimationFrame(ondaRaf); desenharOnda();
     limiteGrav = setTimeout(pararGravar, 30000);                  // no máximo 30 segundos
   } catch (e) {
-    sessaoAudio('auto'); gravador = null; bFalar.classList.remove('gravando');
+    pedindoGravar = false; sessaoAudio('auto'); gravador = null; bFalar.classList.remove('gravando'); gravaEl.hidden = true; gravaEl.classList.remove('abrindo');
     aviso(e && e.name === 'NotAllowedError' ? 'O microfone está bloqueado para o app. Libere em Ajustes › Apps › Safari › Microfone e abra o app de novo.'
       : 'Não consegui ligar o microfone agora (' + ((e && e.name) || 'erro') + '). Feche e abra o app.', 12);
   }
@@ -1425,7 +1430,7 @@ async function comecarGravar() {
 function pararGravar(cancelar) {
   clearTimeout(limiteGrav);
   if (!gravador) {                                                // soltou durante o bip de início
-    if (pedindoGravar) { pedindoGravar = false; bFalar.classList.remove('gravando'); }
+    if (pedindoGravar) { pedindoGravar = false; bFalar.classList.remove('gravando'); gravaEl.hidden = true; gravaEl.classList.remove('abrindo'); }
     return;
   }
   bFalar.classList.remove('gravando');
@@ -1450,6 +1455,14 @@ function cortarSilencio(am, taxa) {
   const folga = Math.floor(taxa * .15), a = Math.max(0, ini * jan - folga), b = Math.min(am.length, (fim + 1) * jan + folga);
   return (b - a) < taxa * .3 ? am : am.subarray(a, b);
 }
+// Tem fala de verdade? Pelo menos ~0,2 s com som acima do ruído de fundo (gravação muda ou só chiado não vai).
+function temVoz(am, taxa) {
+  const jan = Math.floor(taxa * .02), nj = Math.floor(am.length / jan); if (nj < 5) return false;
+  const rms = []; for (let j = 0; j < nj; j++) { let q = 0; for (let k = j * jan; k < (j + 1) * jan; k++) q += am[k] * am[k]; rms.push(Math.sqrt(q / jan)); }
+  const fundo = rms.slice().sort((a, b) => a - b)[Math.floor(nj * .2)];          // o "silêncio" desta gravação
+  const lim = Math.max(.02, fundo * 3);
+  return rms.filter((r) => r > lim).length >= 10;
+}
 async function paraWav(blob) {
   const ac = new (window.AudioContext || window.webkitAudioContext)();
   const buf = await ac.decodeAudioData(await blob.arrayBuffer());
@@ -1461,7 +1474,9 @@ async function paraWav(blob) {
     am[i] = Math.max(-1, Math.min(1, soma / (b - a)));
   }
   try { ac.close(); } catch (e) { /* nada */ }
-  const fala = cortarSilencio(am, taxa), n = fala.length, out = new DataView(new ArrayBuffer(44 + n * 2));
+  const semBip = am.subarray(Math.min(am.length, Math.floor(taxa * .15)));   // o começo pode ter o finzinho do bip de início
+  if (!temVoz(semBip, taxa)) { const e = new Error('não ouvi nada'); e.vazio = true; throw e; }
+  const fala = cortarSilencio(semBip, taxa), n = fala.length, out = new DataView(new ArrayBuffer(44 + n * 2));
   const str = (o, t) => { for (let i = 0; i < t.length; i++) out.setUint8(o + i, t.charCodeAt(i)); };
   str(0, 'RIFF'); out.setUint32(4, 36 + n * 2, true); str(8, 'WAVE'); str(12, 'fmt '); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true);
   out.setUint32(24, taxa, true); out.setUint32(28, taxa * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true); str(36, 'data'); out.setUint32(40, n * 2, true);
@@ -1518,7 +1533,11 @@ async function enviarGravacao() {
     await tocarFala(resp);
     if (falaAudio && !falaAudio.paused) falaAudio.addEventListener('ended', () => { conversando = false; proxFala = 30; }, { once: true });
     else { conversando = false; aviso('Chegou! Toque ▶ para ouvir 🎧', 10); }   // o aparelho não deixou tocar sozinho: o texto só vem com a voz
-  } catch (e) { progresso(false); conversando = false; aviso('Não consegui falar com ela agora: ' + (e.message || 'erro'), 10); }
+  } catch (e) {
+    progresso(false); conversando = false;
+    if (e && e.vazio) { somGravador('cancela'); aviso('Não ouvi nada 🙉 Segure FALAR e fale pertinho do celular.', 8); }   // gravação muda: nem envia
+    else aviso('Não consegui falar com ela agora: ' + (e.message || 'erro'), 10);
+  }
   finally { bFalar.classList.remove('enviando'); }
 }
 bFalar.addEventListener('pointerdown', (e) => {
