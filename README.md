@@ -4,7 +4,7 @@
 
 **O bichinho que come as páginas que você lê. Mora no país onde a história se passa, devora um livro de cada vez e conversa com você por voz.**
 
-![App](https://img.shields.io/badge/app-v41-e85a3c)
+![App](https://img.shields.io/badge/app-v42-e85a3c)
 ![PWA](https://img.shields.io/badge/PWA-iPhone%20%C2%B7%20Mac%20%C2%B7%20iPad-5A0FC8?logo=pwa&logoColor=white)
 ![Sem dados](https://img.shields.io/badge/reposit%C3%B3rio-sem%20dados%20nem%20chaves-22c55e)
 ![Gemini](https://img.shields.io/badge/voz-Gemini%20TTS-8E75B2?logo=googlegemini&logoColor=white)
@@ -195,9 +195,9 @@ flowchart LR
 ```
 
 - **Sem servidor próprio:** o app é estático (GitHub Pages) e conversa com a mesma implantação do Apps Script que atende o bot, por uma API com chave separada (`TRACA_SEGREDO`).
-- **Rápido:** o estado dela fica guardado por 10 minutos no servidor; quando você aperta MIC, o app já acorda o servidor. A resposta chega em duas etapas. O texto vem primeiro e a voz fica disponível depois. Seu áudio sobe em qualidade de telefone, sem o silêncio do começo e do fim.
+- **Rápido:** o app abre na hora com a cópia guardada no aparelho (a versão nova é buscada por trás) e o estado dela fica sempre pronto no servidor, recalculado a cada 10 minutos e a cada leitura registrada; quando você aperta MIC, o app já acorda o servidor. A resposta chega em duas etapas. O texto vem primeiro e a voz fica disponível depois. Seu áudio sobe em qualidade de telefone, sem o silêncio do começo e do fim.
 - **Sem internet**, o app pode abrir com os arquivos e os últimos dados que salvou no aparelho. Sincronizar com a planilha e iniciar uma nova conversa por voz exigem conexão.
-- **O servidor se atualiza sozinho:** toda versão nova do bot (e da API que este app usa) passa pelo bot de testes e se instala de madrugada no Apps Script; se o teste falhar, ele volta sozinho para a versão anterior. O app avisa no topo quando ele próprio tem versão nova.
+- **O servidor se atualiza sozinho:** toda versão nova do bot (e da API que este app usa) passa pelo bot de testes e se instala de madrugada no Apps Script; se o teste falhar, ele volta sozinho para a versão anterior. Este repositório também se publica sozinho: cada versão do app é gerada e conferida pelo GitHub Actions do bot, primeiro em [`/teste/`](https://rodrigo-fontes.github.io/traca-app/teste/) e, depois que o bot de testes aprova, aqui na raiz. O app avisa no topo quando ele próprio tem versão nova.
 
 ---
 
