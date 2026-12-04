@@ -542,7 +542,7 @@ nav.abas button[aria-selected=true]{color:#a83117!important}
               <button class="lin" data-t="banquete">Nocaute e mudança</button><button class="lin" data-t="fase">Próxima fase</button>
               <button class="lin" data-t="viagem">Países visitados</button><button class="lin" data-t="real">Voltar aos dados reais</button>
             </div>
-            <p class="dica" id="appVersao">Versão do app: 03/12 22h45 (v27)</p>
+            <p class="dica" id="appVersao">Versão do app: 03/12 22h50 (v28)</p>
             <p class="dica">No aparelho: <b>›</b> passa de ícone, <b>↵</b> abre, <b>‹</b> volta; toque na Traça para fazer carinho. No PC: setas, Enter, Esc e as teclas 1 a 4 para as abas.</p>
           </div>
         </details>
@@ -1483,6 +1483,7 @@ async function enviarGravacao() {
     let j = await r.json();
     if (!j.b64 && !j.vozDepois) throw new Error(j.erro || 'sem resposta');
     const agora = new Date().toISOString();
+    if (j.pergunta) { dados.ultimaPergunta = { quando: agora, texto: j.pergunta, mime: 'audio/wav' }; atualizarFita(); }   // "Último enviado" já com o que ela ouviu
     if (j.vozDepois) {
       // O texto dela chega antes, mas fica guardado: só aparece no balão quando a voz começa a tocar (sem estragar a surpresa).
       clearInterval(envioRelogio); envioTxt.textContent = '🎙 A Traça está gravando a resposta…';
