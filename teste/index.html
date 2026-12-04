@@ -1557,13 +1557,13 @@ const chaveFala = (qual, quando) => 'https://traca.local/fala/' + qual + '/' + e
 async function lerFalaGuardada(qual, quando) {
   const m = falasMem[qual];
   if (m && m.quando === quando) return m.blob;
-  try { const r = await caches.open('traca-falas-v2').then((c) => c.match(chaveFala(qual, quando))); if (r) { const b = await r.blob(); falasMem[qual] = { quando, blob: b }; return b; } } catch (e) { /* sem armazenamento */ }
+  try { const r = await caches.open('traca-teste-falas-v2').then((c) => c.match(chaveFala(qual, quando))); if (r) { const b = await r.blob(); falasMem[qual] = { quando, blob: b }; return b; } } catch (e) { /* sem armazenamento */ }
   return null;
 }
 async function guardarFala(qual, quando, blob) {
   falasMem[qual] = { quando, blob };
   try {
-    const c = await caches.open('traca-falas-v2');
+    const c = await caches.open('traca-teste-falas-v2');
     (await c.keys()).forEach((k) => { if (k.url.indexOf('/fala/' + qual + '/') > 0 && k.url !== chaveFala(qual, quando)) c.delete(k); });   // só a última de cada
     await c.put(chaveFala(qual, quando), new Response(blob, { headers: { 'Content-Type': blob.type || 'audio/wav' } }));
   } catch (e) { /* sem armazenamento: fica só na memória */ }
