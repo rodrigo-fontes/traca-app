@@ -463,7 +463,8 @@ nav.abas button[aria-selected=true]{color:#a83117!important}
 /* direcional e A/B na mesma fileira */
 .game .botoes{display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);justify-items:center;align-items:center!important;gap:0!important;padding:0 calc(var(--u,4px) * 3)!important;margin-bottom:calc(var(--u,4px) * 3)!important}
 .game .cruz{display:grid;grid-template-columns:repeat(3,calc(var(--u,4px) * 9.2));grid-template-rows:repeat(3,calc(var(--u,4px) * 9.2));filter:drop-shadow(0 calc(var(--u,4px) * 1) 0 #15141a)}
-.game .cruz .btn{width:auto!important;height:auto;aspect-ratio:auto!important;border-radius:0;background:#2c2b33!important;box-shadow:inset 0 2px 0 rgba(255,255,255,.12)!important;display:grid;place-items:center;padding:0;translate:none}
+.game .cruz .btn{width:auto!important;height:auto;aspect-ratio:auto!important;border-radius:0;background:#2c2b33!important;box-shadow:none!important;display:grid;place-items:center;padding:0;translate:none}
+.game .cruz .cima,.game .cruz .esq,.game .cruz .dir{box-shadow:inset 0 2px 0 rgba(255,255,255,.12)!important}   /* brilho só nas bordas de fora da cruz */
 .game .cruz .btn svg{width:46%!important;stroke:#6f6d7c!important;stroke-width:3.5}
 .game .cruz .btn:active,.game .cruz .btn.press{background:#1f1e25!important;translate:none!important}
 .game .cruz .btn::after{display:none}
@@ -1098,7 +1099,7 @@ function ctxAudio() {
 // ---------- diagnóstico (Ajustes › Copiar diagnóstico) ----------
 // Guarda no aparelho os últimos acontecimentos de som, microfone e conversa (sem endereço nem chave), para
 // colar no chat quando algo der errado: assim a correção vem de dados, não de palpite.
-const APP_VERSAO = 'traca-v37';
+const APP_VERSAO = 'traca-v38';
 const DIAG = (() => { try { return JSON.parse(localStorage.getItem('traca_diag') || '[]'); } catch (e) { return []; } })();
 function diag(ev, dados) {
   try {
