@@ -535,7 +535,7 @@ nav.abas button[aria-selected=true]{color:#a83117!important}
               <button class="lin" data-t="banquete">Nocaute e mudança</button><button class="lin" data-t="fase">Próxima fase</button>
               <button class="lin" data-t="viagem">Países visitados</button><button class="lin" data-t="real">Voltar aos dados reais</button>
             </div>
-            <p class="dica" id="appVersao">Versão do app: 03/12 22h00 (v24)</p>
+            <p class="dica" id="appVersao">Versão do app: 03/12 22h15 (v25)</p>
             <p class="dica">No aparelho: <b>›</b> passa de ícone, <b>↵</b> abre, <b>‹</b> volta; toque na Traça para fazer carinho. No PC: setas, Enter, Esc e as teclas 1 a 4 para as abas.</p>
           </div>
         </details>
@@ -1401,20 +1401,34 @@ function pararGravar(cancelar) {
   try { gravador.stop(); } catch (e) { /* já parado */ }
 }
 // Converte o que foi gravado (webm/mp4, conforme o navegador) em WAV 8 kHz mono (qualidade de telefone: basta para fala e envia rápido).
+// Antes, corta o silêncio do começo e do fim (com uma folga de 0,15 s): sobe menos e a IA escuta menos.
+function cortarSilencio(am, taxa) {
+  const jan = Math.floor(taxa * .02), nj = Math.floor(am.length / jan); if (nj < 5) return am;
+  const rms = new Float32Array(nj); let pico = 0;
+  for (let j = 0; j < nj; j++) { let q = 0; for (let k = j * jan; k < (j + 1) * jan; k++) q += am[k] * am[k]; rms[j] = Math.sqrt(q / jan); pico = Math.max(pico, rms[j]); }
+  const lim = Math.max(.01, pico * .1);
+  let ini = 0; while (ini < nj && rms[ini] < lim) ini++;
+  let fim = nj - 1; while (fim > ini && rms[fim] < lim) fim--;
+  if (ini >= nj) return am;                                         // só silêncio: manda como está
+  const folga = Math.floor(taxa * .15), a = Math.max(0, ini * jan - folga), b = Math.min(am.length, (fim + 1) * jan + folga);
+  return (b - a) < taxa * .3 ? am : am.subarray(a, b);
+}
 async function paraWav(blob) {
   const ac = new (window.AudioContext || window.webkitAudioContext)();
   const buf = await ac.decodeAudioData(await blob.arrayBuffer());
-  const taxa = 8000, n = Math.floor(buf.duration * taxa), src = buf.getChannelData(0), out = new DataView(new ArrayBuffer(44 + n * 2));
+  const taxa = 8000, src = buf.getChannelData(0), passo = buf.sampleRate / taxa, total = Math.floor(buf.duration * taxa);
+  const am = new Float32Array(total);
+  for (let i = 0; i < total; i++) {                                 // média de cada janela: evita chiado ao reduzir
+    const a = Math.floor(i * passo), b = Math.max(a + 1, Math.floor((i + 1) * passo));
+    let soma = 0; for (let k = a; k < b; k++) soma += src[k] || 0;
+    am[i] = Math.max(-1, Math.min(1, soma / (b - a)));
+  }
+  try { ac.close(); } catch (e) { /* nada */ }
+  const fala = cortarSilencio(am, taxa), n = fala.length, out = new DataView(new ArrayBuffer(44 + n * 2));
   const str = (o, t) => { for (let i = 0; i < t.length; i++) out.setUint8(o + i, t.charCodeAt(i)); };
   str(0, 'RIFF'); out.setUint32(4, 36 + n * 2, true); str(8, 'WAVE'); str(12, 'fmt '); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true);
   out.setUint32(24, taxa, true); out.setUint32(28, taxa * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true); str(36, 'data'); out.setUint32(40, n * 2, true);
-  const passo = buf.sampleRate / taxa;                            // média de cada janela: evita chiado ao reduzir
-  for (let i = 0; i < n; i++) {
-    const a = Math.floor(i * passo), b = Math.max(a + 1, Math.floor((i + 1) * passo));
-    let soma = 0; for (let k = a; k < b; k++) soma += src[k] || 0;
-    const v = Math.max(-1, Math.min(1, soma / (b - a))); out.setInt16(44 + i * 2, v < 0 ? v * 0x8000 : v * 0x7fff, true);
-  }
-  try { ac.close(); } catch (e) { /* nada */ }
+  for (let i = 0; i < n; i++) { const v = fala[i]; out.setInt16(44 + i * 2, v < 0 ? v * 0x8000 : v * 0x7fff, true); }
   const u8 = new Uint8Array(out.buffer); let bin = ''; for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
   return btoa(bin);
 }
