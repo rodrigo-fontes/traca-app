@@ -33,7 +33,7 @@ A Traça é a parte de brincar do bot [**Roteiro de Leitura**](https://github.co
 | | Recurso | Como funciona |
 |---|---|---|
 | 📖 | **Come o que você lê** | cada página registrada no bot vira comida; sem leitura, ela fica com fome, adoece e até hiberna |
-| 🦋 | **Metamorfose** | Ovo até a primeira leitura; depois Larvinha, Lagarta leitora, Casulo, Mariposa e Mariposa sábia (uma fase a cada 20% do roteiro) e Campeã no fim. A cada 4% ela ganha **uma listra** no corpo |
+| 🦋 | **Metamorfose** | Ovo até a primeira leitura; depois Larvinha, Lagarta leitora, Casulo, Mariposa e Mariposa sábia (uma fase a cada 20% do roteiro) e, no fim, a **Mariposa-atlas**, com asas de mapa. A cada 4% ela ganha **uma listra** no corpo |
 | 🗺️ | **Mora onde a história se passa** | o cenário da tela muda com o país do livro atual; cada país novo ganha um carimbo no passaporte |
 | 🍽 | **Cada livro é um prato** | o prato do dia é o livro atual; cada dia de leitura é uma refeição; terminar é **prato limpo** |
 | 🎙️ | **Conversa por voz** | segure **FALAR**, pergunte qualquer coisa, e ela responde com a voz dela (que muda com a fase), com filtro de rádio |
@@ -134,7 +134,7 @@ Os dois tocadores embaixo do console guardam **o último áudio que você mandou
 | 🫘 Casulo | jovem adulta |
 | 🦋 Mariposa | adulta |
 | 🦋 Mariposa sábia | adulta madura, serena |
-| 🏆 Campeã | idosa, contadora de histórias |
+| 🗺️ Mariposa-atlas | idosa, contadora de histórias |
 
 ---
 
