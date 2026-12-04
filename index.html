@@ -392,6 +392,16 @@ nav.abas button[aria-selected=true]{color:#a83117!important}
   animation:gravandoAfundado 1s ease-in-out infinite!important}
 @keyframes gravandoAfundado{50%{box-shadow:inset 0 3px 5px rgba(0,0,0,.4),0 0 0 3px rgba(110,28,10,.28),0 0 0 9px rgba(255,59,34,.28)}}
 #sFalar.gravando{translate:0 1px}
+/* legenda: o balão nasce do tamanho da frase e as palavras aparecem conforme ela fala */
+#envio{padding:4px 8px 5px!important;gap:3px!important;font-size:10px!important}
+#balao.legenda .pl{visibility:hidden}#balao.legenda .pl.v{visibility:visible}
+/* pensando: LED amarelo piscando */
+.marca i b.pensa{background:#f2c94c!important;box-shadow:0 0 7px #f2c94c!important;animation:ledPensa .5s steps(2,start) infinite}
+@keyframes ledPensa{to{opacity:.35}}
+/* versão nova do app */
+.versao-nova{position:fixed;z-index:50;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;translate:-50% 0;padding:9px 16px;border-radius:999px;border:0;
+  background:#2a1d12;color:#fff3c4;font:600 14px system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer}
+.versao-nova[hidden]{display:none}
 .grava.abrindo .rec{opacity:.35;animation:none}
 /* progresso da conversa: em cima da Traça, no lugar dos balões */
 .envio{position:absolute;z-index:5;display:grid;gap:5px;padding:7px 10px 8px;border-radius:8px;background:rgba(34,36,28,.88);color:#c9c5a3;font:400 11px Silkscreen,monospace;letter-spacing:.05em;text-align:center;box-shadow:0 2px 0 rgba(0,0,0,.3)}
@@ -431,6 +441,7 @@ nav.abas button[aria-selected=true]{color:#a83117!important}
 </style>
 </head>
 <body>
+<button class="versao-nova" id="versaoNova" type="button" hidden>✨ Versão nova do app · toque para atualizar</button>
 <div class="app">
   <div class="corpo" id="corpo">
     <section class="aba fixa" id="t0" aria-label="Traça">
@@ -530,6 +541,8 @@ nav.abas button[aria-selected=true]{color:#a83117!important}
           <summary><i class="pt" id="pt"></i><span id="fonteTxt" style="flex:1">Carregando…</span><span class="mais">Ajustes ▾</span></summary>
           <div class="cfg">
             <button class="lin" id="bAtu" type="button">Atualizar agora</button>
+            <button class="lin" id="bDiag" type="button">Copiar diagnóstico</button>
+            <textarea id="diagTxt" readonly hidden rows="6" style="width:100%;font:11px ui-monospace,monospace"></textarea>
             <form class="cfg" id="fCfg">
               <label for="iApi">Endereço da API (mande <code>/traca link</code> no Telegram e cole aqui)</label>
               <input id="iApi" type="password" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec?t=…">
@@ -543,7 +556,7 @@ nav.abas button[aria-selected=true]{color:#a83117!important}
               <button class="lin" data-t="banquete">Nocaute e mudança</button><button class="lin" data-t="fase">Próxima fase</button>
               <button class="lin" data-t="viagem">Países visitados</button><button class="lin" data-t="real">Voltar aos dados reais</button>
             </div>
-            <p class="dica" id="appVersao">Versão do app: 03/12 23h00 (v29)</p>
+            <p class="dica" id="appVersao">Versão do app: 03/12 23h30 (v30)</p>
             <p class="dica">No aparelho: <b>›</b> passa de ícone, <b>↵</b> abre, <b>‹</b> volta; toque na Traça para fazer carinho. No PC: setas, Enter, Esc e as teclas 1 a 4 para as abas.</p>
           </div>
         </details>
@@ -640,6 +653,9 @@ function lagarta(x, y, d, q, modo, gomos, oculos) {
   if (dorme || modo === 'pisca') { if (oculos) { P(14, 2 + hy); P(18, 2 + hy); } else { P(14, 2 + hy, 0); P(18, 2 + hy, 0); } }
   if (modo === 'come') { if (q % 2 === 0) { P(15, 4 + hy); P(16, 4 + hy); P(17, 4 + hy); P(16, 5 + hy, 0); } else P(16, 4 + hy); }
   if (modo === 'fome') { P(15, 4 + hy); P(17, 4 + hy); P(16, 5 + hy); }
+  if (bocaAberta && modo !== 'come' && !dorme) {                // falando: a boca acompanha o volume da voz
+    if (bocaAberta > 1) { P(15, 4 + hy); P(16, 4 + hy); P(17, 4 + hy); P(16, 5 + hy, 0); } else P(16, 4 + hy);
+  }
   P(14, -2 + hy); P(13, -3 + hy); P(18, -2 + hy); P(19, -3 + hy);
   return (lx, ly) => [d > 0 ? x + lx : x + W - 1 - lx, y + ly];
 }
@@ -669,6 +685,7 @@ function mariposa(x, y, d, q, modo, campea) {          // asas com desenho de p�
 }
 function bicho(x, y, d, q, modo) {
   const f = s.fase;
+  if (bocaAberta && f !== 'larvinha' && f !== 'lagarta' && modo !== 'dorme') { q = bocaAberta > 1 ? 1 : 2; modo = 'feliz'; }   // sem boca: balança no ritmo da voz
   if (f === 'ovo') return ovo(x, y - 2, q, modo);                            // apoiado no chão (linha 30)
   if (f === 'casulo') return casulo(x, y - 6, q, modo);
   if (f === 'mariposa' || f === 'campea') return mariposa(x, y - 4, d, q, modo, f === 'campea');
@@ -817,6 +834,7 @@ function ctxNovo() {
 }
 function ctxAudio() {
   if (audio && audio.state !== 'running' && (audio.state === 'closed' || Date.now() - ultimoToque < 1500)) {
+    try { diag('contexto novo', { era: audio.state }); } catch (e) { /* diag ainda não existe */ }
     try { if (audio.state !== 'closed') audio.close(); } catch (e) { /* nada */ }
     audio = null;
   }
@@ -824,6 +842,30 @@ function ctxAudio() {
   if (audio.state !== 'running') { try { audio.resume(); } catch (e) { /* tenta no próximo toque */ } }
   return audio;
 }
+// ---------- diagnóstico (Ajustes › Copiar diagnóstico) ----------
+// Guarda no aparelho os últimos acontecimentos de som, microfone e conversa (sem endereço nem chave), para
+// colar no chat quando algo der errado: assim a correção vem de dados, não de palpite.
+const APP_VERSAO = 'traca-v30';
+const DIAG = (() => { try { return JSON.parse(localStorage.getItem('traca_diag') || '[]'); } catch (e) { return []; } })();
+function diag(ev, dados) {
+  try {
+    DIAG.push(Object.assign({ t: new Date().toISOString().slice(5, 23).replace('T', ' '), ev: ev, ctx: audio ? audio.state : '-' }, dados || {}));
+    if (DIAG.length > 150) DIAG.splice(0, DIAG.length - 150);
+    localStorage.setItem('traca_diag', JSON.stringify(DIAG));
+  } catch (e) { /* diagnóstico nunca atrapalha */ }
+}
+function textoDiag() {
+  const n = navigator, ua = (n.userAgent.match(/\(([^)]+)\)/) || [])[1] || '';
+  const cab = ['Traça · diagnóstico do app', 'app ' + APP_VERSAO + ' · ' + new Date().toLocaleString('pt-BR'), 'aparelho: ' + ua,
+    'instalado: ' + matchMedia('(display-mode: standalone)').matches + ' · som: ' + (som ? 'ON' : 'OFF'),
+    'sessão de áudio: ' + (n.audioSession ? n.audioSession.type : 'não suportada') + ' · contexto: ' + (audio ? audio.state + ' ' + audio.sampleRate + ' Hz' : 'nenhum'),
+    'microfone: ' + (n.mediaDevices ? 'sim' : 'não') + ' · gravador: ' + (window.MediaRecorder ? 'sim' : 'não'), ''];
+  const linha = (l) => l.t + ' ' + l.ev + ' ' + Object.keys(l).filter((k) => k !== 't' && k !== 'ev')
+    .map((k) => k + '=' + (typeof l[k] === 'string' ? l[k].slice(0, 90) : JSON.stringify(l[k]))).join(' ');
+  return cab.concat(DIAG.slice(-90).map(linha)).join('\n');
+}
+addEventListener('error', (e) => diag('erro js', { msg: String(e.message || '').slice(0, 120), linha: e.lineno }));
+addEventListener('unhandledrejection', (e) => diag('erro promessa', { msg: String((e.reason && e.reason.message) || e.reason || '').slice(0, 120) }));
 function bip(f = 1800, ms = 60, n = 1, atraso = 0, vol = .05) {
   if (!som) return;
   try {
@@ -883,6 +925,7 @@ function desenharTela() {
 }
 
 // ---------- a vida na tela ----------
+let bocaAberta = 0, pensando = false, falaLoop = 0;
 let tick = 0, x = 4, d = 1, acao = 'anda', resta = 8, evento = null, sel = -1, tela2 = null, pag = 0, confete = [];
 function quadro() {
   buf.fill(0);
@@ -923,6 +966,7 @@ function quadro() {
   if (n === 'doente') sprite(CAVEIRA, d > 0 ? 26 : 1, 6);
   boca = s.fase === 'larvinha' || s.fase === 'lagarta' ? frente(16, 4 + (modo === 'anda' && q % 2 ? 1 : 0)) : frente(10, 0);   // onde sai o balão
   if (n === 'fome' && q < 2) texto('?', 6, d > 0 ? Math.min(28, x + 22) : Math.max(0, x - 5));
+  if (pensando && boca) { const k = tick % 4; for (let i = 0; i < k; i++) { px(boca[0] + 2 + i * 2, Math.max(1, boca[1] - 10)); } }   // "…" pensando
 }
 function passo() {                                     // relógio fixo: 2 quadros por segundo
   tick++;
@@ -1163,19 +1207,28 @@ class TocadorWA {
     const tocar = () => {
       const c = audio || ctx;
       this._parar();
-      const f = c.createBufferSource(); f.buffer = this.buf; f.connect(c.destination); this.fonte = f;
+      const f = c.createBufferSource(); f.buffer = this.buf; this.fonte = f;
+      try { const an = c.createAnalyser(); an.fftSize = 256; f.connect(an); an.connect(c.destination); this.an = an; }   // o volume move a boca dela
+      catch (e) { f.connect(c.destination); this.an = null; }
       this.inicio = c.currentTime - this.pos;
       f.onended = () => { if (this.fonte !== f) return; this.fonte = null; this.paused = true; this.pos = 0; clearInterval(this._t); this._emit('ended'); this._emit('pause'); };
       f.start(0, this.pos); this.paused = false;
       clearInterval(this._t); this._t = setInterval(() => this._emit('timeupdate'), 200);
+      diag('tocando', { s: +this.duration.toFixed(1) });
       this._emit('play');
     };
     if (ctx.state === 'running') { tocar(); return Promise.resolve(); }
+    diag('play esperando contexto', { estado: ctx.state });
     return Promise.race([ctx.resume().then(() => { if (ctx.state !== 'running') throw 0; }),          // sem toque recente, o aparelho pode não deixar
       new Promise((_, nao) => setTimeout(nao, 1200))]).then(tocar, () => {
-        this._parar(); this.paused = true; clearInterval(this._t); this._emit('pause');
+        this._parar(); this.paused = true; clearInterval(this._t); this._emit('pause'); diag('play bloqueado', { estado: ctx.state });
         const e = new Error('o aparelho pediu um toque'); e.name = 'NotAllowedError'; throw e;
       });
+  }
+  nivel() {                                                       // volume de agora (0 a ~0,5)
+    if (!this.an || this.paused) return 0;
+    const d = new Float32Array(this.an.fftSize); this.an.getFloatTimeDomainData(d);
+    let q = 0; for (let i = 0; i < d.length; i++) q += d[i] * d[i]; return Math.sqrt(q / d.length);
   }
   pause() { if (this.paused) return; this.pos = this.currentTime; this._parar(); this.paused = true; clearInterval(this._t); this._emit('pause'); }
   _parar() { if (this.fonte) { const f = this.fonte; this.fonte = null; try { f.stop(); } catch (e) { /* já parou */ } } }
@@ -1251,8 +1304,36 @@ function player(cfg) {
 }
 const tocarFala = player({ qual: '1', bt: 'fPlay', ico: 'fIco', prog: 'fProg', txt: 'fInfo', info: () => dados && dados.ultimaFala,
   estado: () => ({ a: falaAudio, q: falaQuando }), guardar: (a, q) => { falaAudio = a; falaQuando = q; },
-  aoTocar: (a, f) => { atualizarFita(); balao.innerHTML = esc_(f.texto || ''); balao.classList.add('on'); falaAte = tick + Math.ceil((a.duration || 4) * 2) + 2; requestAnimationFrame(posBalao); },
+  aoTocar: (a, f) => {
+    atualizarFita();
+    // Legenda de desenho animado: o balão já nasce do tamanho da frase inteira, e as palavras aparecem conforme ela fala.
+    balao.innerHTML = String(f.texto || '').split(/\s+/).filter(Boolean).map((w) => '<span class="pl">' + esc_(w) + '</span>').join(' ');
+    balao.classList.add('on', 'legenda'); falaAte = tick + Math.ceil((a.duration || 4) * 2) + 4; requestAnimationFrame(posBalao);
+    falandoCom(a);
+  },
   depois: (f) => { guarda.por('falaVista', f.quando); document.getElementById('fNova').hidden = true; } });
+// Enquanto a voz toca: a boca mexe com o volume e a legenda avança (10 quadros por segundo).
+function legenda(a, tudo) {
+  const ps = balao.querySelectorAll('.pl'); if (!ps.length) return;
+  if (tudo || !a || !a.duration) { ps.forEach((p) => p.classList.add('v')); return; }
+  const pesos = [...ps].map((p) => p.textContent.length + 1), total = pesos.reduce((x, y) => x + y, 0);
+  const frac = Math.min(1, Math.max(0, (a.currentTime - .25) / Math.max(.5, a.duration - .9)) * 1.08);   // tira o "kssh" do início e o bipe do fim
+  let soma = 0; ps.forEach((p, i) => { soma += pesos[i]; p.classList.toggle('v', soma / total <= frac + .02 || i === 0); });
+}
+function falandoCom(a) {
+  clearInterval(falaLoop);
+  falaLoop = setInterval(() => {
+    if (!a || a.paused) { pararFalando(a); return; }
+    const nv = a.nivel ? a.nivel() : (Math.random() < .55 ? .1 : 0);   // <audio> de reserva: sem volume, mexe aleatório
+    bocaAberta = nv > .07 ? 2 : nv > .025 ? 1 : 0;
+    legenda(a);
+    if (tela2 === null) { quadro(); pintar(); }
+  }, 100);
+}
+function pararFalando() {
+  clearInterval(falaLoop); falaLoop = 0; bocaAberta = 0; legenda(null, true);
+  if (tela2 === null) { try { quadro(); pintar(); } catch (e) { /* ainda montando */ } }
+}
 const tocarEnviado = player({ qual: 'enviado', bt: 'ePlay', ico: 'eIco', prog: 'eProg', txt: 'eInfo',
   info: () => (dados && dados.ultimaPergunta) || (envBlob && dados && dados.ultimaFala && { quando: dados.ultimaFala.quando }),
   estado: () => ({ a: envAudio, q: envQuando }), guardar: (a, q) => { envAudio = a; envQuando = q; },
@@ -1269,14 +1350,15 @@ let envioRelogio = null;
 function posEnvio() {
   if (envio.hidden) return;
   const st = document.getElementById('stage').getBoundingClientRect(), c = cv.getBoundingClientRect();
-  envio.style.left = (c.left - st.left + c.width * .1) + 'px'; envio.style.width = (c.width * .8) + 'px';
-  envio.style.top = (c.top - st.top + c.height * .12) + 'px';
+  envio.style.left = (c.left - st.left + c.width * .2) + 'px'; envio.style.width = (c.width * .6) + 'px';
+  envio.style.top = (c.top - st.top + c.height * .03) + 'px';     // no alto e compacta: a Traça pensando ("…") fica à vista
 }
 function progresso(liga) {
   clearInterval(envioRelogio);
+  pensando = !!liga; document.getElementById('led').classList.toggle('pensa', !!liga);   // "…" na tela e o LED piscando
   if (!liga) { envio.hidden = true; envioBarra.style.width = '0'; return; }
   envio.hidden = false; balao.classList.remove('on'); posBalao(); posEnvio();
-  const t0 = Date.now(), etapas = [[0, '✓ Gravado · enviando mensagem…'], [1500, 'A Traça está ouvindo e pensando…']];
+  const t0 = Date.now(), etapas = [[0, '✓ Enviando…'], [1500, 'Ouvindo e pensando…']];
   const passo = () => {
     const dt = Date.now() - t0;
     envioTxt.textContent = etapas.filter((e) => dt >= e[0]).pop()[1];
@@ -1396,6 +1478,8 @@ let pedindoGravar = false;
 async function comecarGravar() {
   if (gravador || pedindoGravar || bFalar.classList.contains('enviando')) return;
   pedindoGravar = true;
+  const t0 = Date.now(); diag('aperta FALAR', { sessao: navigator.audioSession ? navigator.audioSession.type : '-' });
+  { const u = guarda.ler('api'); if (u) fetch(u + (u.includes('?') ? '&' : '?') + 'ping=1', { redirect: 'follow', cache: 'no-store' }).catch(() => { /* só para acordar */ }); }   // acorda o servidor enquanto você fala
   // O bip toca na hora (o microfone ainda está fechado, então ele sai alto) e o microfone abre AO MESMO TEMPO, sem esperar:
   // o painel mostra "Abrindo…" até a gravação começar de verdade e então "Fale agora" (o começo, com o resto do bip, é cortado).
   sessaoAudio('auto'); somGravador('grava');
@@ -1415,14 +1499,14 @@ async function comecarGravar() {
       ctxAudio();
       analisador = audio.createAnalyser(); analisador.fftSize = 512; audio.createMediaStreamSource(stream).connect(analisador);
     } catch (e) { analisador = null; }
-    gravador.start(); inicioGrav = Date.now(); conversando = true;
+    gravador.start(); inicioGrav = Date.now(); conversando = true; diag('gravando', { abrir_ms: inicioGrav - t0, tipo: gravador.mimeType || '' });
     gravaEl.classList.remove('abrindo');
     document.getElementById('gravaDica').textContent = modoToque ? 'Fale agora · toque de novo para enviar' : 'Fale agora · solte para enviar · arraste para o lado para cancelar';
     try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) { /* sem vibração */ }
     cancelAnimationFrame(ondaRaf); desenharOnda();
     limiteGrav = setTimeout(pararGravar, 30000);                  // no máximo 30 segundos
   } catch (e) {
-    pedindoGravar = false; sessaoAudio('auto'); gravador = null; bFalar.classList.remove('gravando'); gravaEl.hidden = true; gravaEl.classList.remove('abrindo');
+    pedindoGravar = false; sessaoAudio('auto'); gravador = null; bFalar.classList.remove('gravando'); diag('erro microfone', { nome: (e && e.name) || '', msg: String((e && e.message) || '').slice(0, 100) }); gravaEl.hidden = true; gravaEl.classList.remove('abrindo');
     aviso(e && e.name === 'NotAllowedError' ? 'O microfone está bloqueado para o app. Libere em Ajustes › Apps › Safari › Microfone e abra o app de novo.'
       : 'Não consegui ligar o microfone agora (' + ((e && e.name) || 'erro') + '). Feche e abra o app.', 12);
   }
@@ -1433,7 +1517,7 @@ function pararGravar(cancelar) {
     if (pedindoGravar) { pedindoGravar = false; bFalar.classList.remove('gravando'); gravaEl.hidden = true; gravaEl.classList.remove('abrindo'); }
     return;
   }
-  bFalar.classList.remove('gravando');
+  bFalar.classList.remove('gravando'); diag('solta', { gravou_ms: Date.now() - inicioGrav, cancelar: !!cancelar });
   cancelAnimationFrame(ondaRaf); gravaEl.hidden = true; analisador = null;
   if (cancelar) { gravador.cancelado = true; conversando = false; aviso('Cancelado', 4); }
   try { gravador.stop(); } catch (e) { /* já parado */ }
@@ -1457,11 +1541,14 @@ function cortarSilencio(am, taxa) {
 }
 // Tem fala de verdade? Pelo menos ~0,2 s com som acima do ruído de fundo (gravação muda ou só chiado não vai).
 function temVoz(am, taxa) {
-  const jan = Math.floor(taxa * .02), nj = Math.floor(am.length / jan); if (nj < 5) return false;
+  // Ignora o começo (resto do bip e o clique do botão) e o fim (clique de soltar): ruído de botão não conta como fala.
+  am = am.subarray(Math.floor(taxa * .25), Math.max(Math.floor(taxa * .25), am.length - Math.floor(taxa * .15)));
+  const jan = Math.floor(taxa * .02), nj = Math.floor(am.length / jan); if (nj < 10) { temVoz.ult = { janelas: nj }; return false; }
   const rms = []; for (let j = 0; j < nj; j++) { let q = 0; for (let k = j * jan; k < (j + 1) * jan; k++) q += am[k] * am[k]; rms.push(Math.sqrt(q / jan)); }
-  const fundo = rms.slice().sort((a, b) => a - b)[Math.floor(nj * .2)];          // o "silêncio" desta gravação
-  const lim = Math.max(.02, fundo * 3);
-  return rms.filter((r) => r > lim).length >= 10;
+  const ord = rms.slice().sort((a, b) => a - b), fundo = ord[Math.floor(nj * .2)], pico = ord[nj - 1];   // "silêncio" e pico desta gravação
+  const lim = Math.max(.025, fundo * 4), acima = rms.filter((r) => r > lim).length;
+  temVoz.ult = { janelas: nj, acima: acima, fundo: +fundo.toFixed(4), pico: +pico.toFixed(3) };
+  return acima >= 15;                                              // ~0,3 s de som claramente acima do fundo
 }
 async function paraWav(blob) {
   const ac = new (window.AudioContext || window.webkitAudioContext)();
@@ -1475,7 +1562,8 @@ async function paraWav(blob) {
   }
   try { ac.close(); } catch (e) { /* nada */ }
   const semBip = am.subarray(Math.min(am.length, Math.floor(taxa * .15)));   // o começo pode ter o finzinho do bip de início
-  if (!temVoz(semBip, taxa)) { const e = new Error('não ouvi nada'); e.vazio = true; throw e; }
+  const ok = temVoz(semBip, taxa); diag('áudio', Object.assign({ s: +(am.length / taxa).toFixed(1), voz: ok }, temVoz.ult || {}));
+  if (!ok) { const e = new Error('não ouvi nada'); e.vazio = true; throw e; }
   const fala = cortarSilencio(semBip, taxa), n = fala.length, out = new DataView(new ArrayBuffer(44 + n * 2));
   const str = (o, t) => { for (let i = 0; i < t.length; i++) out.setUint8(o + i, t.charCodeAt(i)); };
   str(0, 'RIFF'); out.setUint32(4, 36 + n * 2, true); str(8, 'WAVE'); str(12, 'fmt '); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true);
@@ -1491,24 +1579,29 @@ async function enviarGravacao() {
   bFalar.classList.add('enviando'); progresso(true);
   try {
     const b64 = await paraWav(new Blob(pedacos, { type: pedacos[0].type }));
-    { const bin = atob(b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-      envBlob = new Blob([u8], { type: 'audio/wav' }); if (envAudio) { envAudio.pause(); URL.revokeObjectURL(envAudio.src); } envAudio = null; envQuando = ''; }
     // 1ª parte: o texto dela (chega antes) · 2ª parte: a voz (?voz=1). Servidor antigo responde tudo de uma vez.
+    const tEnv = Date.now(); diag('enviando', { kb: Math.round(b64.length * .75 / 1024) });
     const r = await fetch(url, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ audio: b64, mime: 'audio/wav', etapa: 'texto' }) });
     let j = await r.json();
+    diag('1ª parte', { ms: Date.now() - tEnv, ok: !!(j.b64 || j.vozDepois), vazio: !!j.vazio, erro: j.erro || '' });
+    if (j.vazio || /não ouvi nada/.test(j.erro || '')) { const e = new Error('não ouvi nada'); e.vazio = true; throw e; }   // ela não ouviu fala: cancela
     if (!j.b64 && !j.vozDepois) throw new Error(j.erro || 'sem resposta');
+    { const bin = atob(b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);   // só agora vira o "Último enviado"
+      envBlob = new Blob([u8], { type: 'audio/wav' }); if (envAudio) { envAudio.pause(); URL.revokeObjectURL(envAudio.src); } envAudio = null; envQuando = ''; }
     const agora = new Date().toISOString();
     if (j.pergunta) { dados.ultimaPergunta = { quando: agora, texto: j.pergunta, mime: 'audio/wav' }; atualizarFita(); }   // "Último enviado" já com o que ela ouviu
     if (j.vozDepois) {
       // O texto dela chega antes, mas fica guardado: só aparece no balão quando a voz começa a tocar (sem estragar a surpresa).
-      clearInterval(envioRelogio); envioTxt.textContent = '🎙 A Traça está gravando a resposta…';
+      clearInterval(envioRelogio); envioTxt.textContent = '🎙 Gravando a resposta…';
       const w0 = parseFloat(envioBarra.style.width) || 60, t1 = Date.now();
       envioRelogio = setInterval(() => { envioBarra.style.width = (w0 + (97 - w0) * (1 - Math.exp(-(Date.now() - t1) / 4000))).toFixed(1) + '%'; }, 300);
       const fp = document.getElementById('fPlay'); fp.classList.add('carregando'); fp.classList.remove('pronto');
       document.getElementById('fInfo').textContent = '🎙 Gravando a voz dela…';
       try {
         const pedir = async () => { const r2 = await fetch(url + (url.includes('?') ? '&' : '?') + 'voz=1', { redirect: 'follow', cache: 'no-store' }); return r2.json(); };
-        let j2; try { j2 = await pedir(); } catch (e) { j2 = await pedir(); }   // a conexão caiu: pede de novo (o servidor devolve a mesma voz)
+        const tVoz = Date.now();
+        let j2; try { j2 = await pedir(); } catch (e) { diag('voz: conexão caiu, pedindo de novo', { msg: String(e.message || '').slice(0, 80) }); j2 = await pedir(); }   // o servidor devolve a mesma voz
+        diag('2ª parte', { ms: Date.now() - tVoz, ok: !!j2.b64, kb: j2.b64 ? Math.round(j2.b64.length * .75 / 1024) : 0, erro: j2.erro || '' });
         if (!j2.b64) { const x = new Error(j2.erro || 'sem voz'); x.semVoz = !!j2.texto; throw x; }
         j = Object.assign({}, j, j2);
       } catch (e) {                                                  // a voz falhou de vez: a resposta escrita; só a conexão: espera o ▶
@@ -1535,8 +1628,8 @@ async function enviarGravacao() {
     else { conversando = false; aviso('Chegou! Toque ▶ para ouvir 🎧', 10); }   // o aparelho não deixou tocar sozinho: o texto só vem com a voz
   } catch (e) {
     progresso(false); conversando = false;
-    if (e && e.vazio) { somGravador('cancela'); aviso('Não ouvi nada 🙉 Segure FALAR e fale pertinho do celular.', 8); }   // gravação muda: nem envia
-    else aviso('Não consegui falar com ela agora: ' + (e.message || 'erro'), 10);
+    if (e && e.vazio) { somGravador('cancela'); aviso('Não ouvi nada 🙉 Segure FALAR e fale pertinho do celular.', 8); diag('cancelado: sem fala'); }   // nem envia, nem responde
+    else { aviso('Não consegui falar com ela agora: ' + (e.message || 'erro'), 10); diag('erro conversa', { msg: String(e.message || '').slice(0, 120) }); }
   }
   finally { bFalar.classList.remove('enviando'); }
 }
@@ -1641,6 +1734,29 @@ function quadroPainel() {
 })();
 // Dentro do Telegram (botão "Traça"): ocupa a tela toda.
 addEventListener('load', () => { try { const tw = window.Telegram && Telegram.WebApp; if (tw) { tw.ready(); tw.expand(); } } catch (e) { /* fora do Telegram */ } });
+// Copiar diagnóstico: vai para a área de transferência (ou aparece numa caixa para copiar à mão).
+document.getElementById('bDiag').addEventListener('click', async (e) => {
+  const b = e.currentTarget, t = textoDiag(), caixa = document.getElementById('diagTxt');
+  try { await navigator.clipboard.writeText(t); b.textContent = 'Copiado ✓ · cole no chat'; setTimeout(() => { b.textContent = 'Copiar diagnóstico'; }, 2500); }
+  catch (x) { caixa.hidden = false; caixa.value = t; caixa.focus(); caixa.select(); b.textContent = 'Selecione e copie o texto abaixo'; }
+});
+// Versão nova do app: em vez de fechar e abrir duas vezes, um aviso no topo; um toque recarrega já na nova.
+let checouVersao = 0;
+async function checarVersao() {
+  if (Date.now() - checouVersao < 120000 || location.protocol !== 'https:' || /claude|anthropic/.test(location.hostname)) return;
+  checouVersao = Date.now();
+  try {
+    const t = await (await fetch('sw.js?c=' + Date.now(), { cache: 'no-store' })).text();
+    const v = (t.match(/CACHE = '([^']+)'/) || [])[1];
+    if (v && v !== APP_VERSAO) { document.getElementById('versaoNova').hidden = false; diag('versão nova disponível', { nova: v }); }
+  } catch (e) { /* sem internet: confere depois */ }
+}
+document.getElementById('versaoNova').addEventListener('click', async () => {
+  try { const r = await navigator.serviceWorker.getRegistration(); if (r) await r.update(); } catch (e) { /* recarrega assim mesmo */ }
+  location.reload();
+});
+addEventListener('load', () => setTimeout(checarVersao, 3000));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checarVersao(); });
 // App instalável: funciona sem internet com o que já foi aberto (só no endereço publicado).
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude|anthropic/.test(location.hostname)) {
   addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => { /* sem service worker */ }); });
