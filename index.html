@@ -1252,7 +1252,7 @@ function progresso(liga) {
   clearInterval(envioRelogio);
   if (!liga) { envio.hidden = true; envioBarra.style.width = '0'; return; }
   envio.hidden = false; balao.classList.remove('on'); posBalao(); posEnvio();
-  const t0 = Date.now(), etapas = [[0, '✓ Gravado · enviando mensagem…'], [1800, 'A Traça está ouvindo e pensando…'], [5500, 'Gravando a resposta…']];
+  const t0 = Date.now(), etapas = [[0, '✓ Gravado · enviando mensagem…'], [1500, 'A Traça está ouvindo e pensando…']];
   const passo = () => {
     const dt = Date.now() - t0;
     envioTxt.textContent = etapas.filter((e) => dt >= e[0]).pop()[1];
@@ -1396,15 +1396,20 @@ function pararGravar(cancelar) {
   else somGravador('envia');
   try { gravador.stop(); } catch (e) { /* já parado */ }
 }
-// Converte o que foi gravado (webm/mp4, conforme o navegador) em WAV 16 kHz mono, que o Gemini sempre entende.
+// Converte o que foi gravado (webm/mp4, conforme o navegador) em WAV 8 kHz mono (qualidade de telefone: basta para fala e envia rápido).
 async function paraWav(blob) {
   const ac = new (window.AudioContext || window.webkitAudioContext)();
   const buf = await ac.decodeAudioData(await blob.arrayBuffer());
-  const taxa = 16000, n = Math.floor(buf.duration * taxa), src = buf.getChannelData(0), out = new DataView(new ArrayBuffer(44 + n * 2));
+  const taxa = 8000, n = Math.floor(buf.duration * taxa), src = buf.getChannelData(0), out = new DataView(new ArrayBuffer(44 + n * 2));
   const str = (o, t) => { for (let i = 0; i < t.length; i++) out.setUint8(o + i, t.charCodeAt(i)); };
   str(0, 'RIFF'); out.setUint32(4, 36 + n * 2, true); str(8, 'WAVE'); str(12, 'fmt '); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true);
   out.setUint32(24, taxa, true); out.setUint32(28, taxa * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true); str(36, 'data'); out.setUint32(40, n * 2, true);
-  for (let i = 0; i < n; i++) { const v = Math.max(-1, Math.min(1, src[Math.floor(i * buf.sampleRate / taxa)] || 0)); out.setInt16(44 + i * 2, v < 0 ? v * 0x8000 : v * 0x7fff, true); }
+  const passo = buf.sampleRate / taxa;                            // média de cada janela: evita chiado ao reduzir
+  for (let i = 0; i < n; i++) {
+    const a = Math.floor(i * passo), b = Math.max(a + 1, Math.floor((i + 1) * passo));
+    let soma = 0; for (let k = a; k < b; k++) soma += src[k] || 0;
+    const v = Math.max(-1, Math.min(1, soma / (b - a))); out.setInt16(44 + i * 2, v < 0 ? v * 0x8000 : v * 0x7fff, true);
+  }
   try { ac.close(); } catch (e) { /* nada */ }
   const u8 = new Uint8Array(out.buffer); let bin = ''; for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
   return btoa(bin);
@@ -1418,20 +1423,35 @@ async function enviarGravacao() {
     const b64 = await paraWav(new Blob(pedacos, { type: pedacos[0].type }));
     { const bin = atob(b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
       envBlob = new Blob([u8], { type: 'audio/wav' }); if (envAudio) { envAudio.pause(); URL.revokeObjectURL(envAudio.src); } envAudio = null; envQuando = ''; }
-    const r = await fetch(url, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ audio: b64, mime: 'audio/wav' }) });
-    const j = await r.json();
-    if (!j.b64) throw new Error(j.erro || 'sem resposta');
-    dados.ultimaFala = { quando: j.quando, texto: j.texto, pergunta: j.pergunta, estagio: j.estagio, fase: j.fase || dados.fase };
-    dados.ultimaPergunta = { quando: j.quando, texto: j.pergunta, mime: 'audio/wav' };
-    if (envBlob) guardarFala('enviado', j.quando, envBlob);
+    // 1ª parte: o texto dela (chega antes) · 2ª parte: a voz (?voz=1). Servidor antigo responde tudo de uma vez.
+    const r = await fetch(url, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ audio: b64, mime: 'audio/wav', etapa: 'texto' }) });
+    let j = await r.json();
+    if (!j.b64 && !j.vozDepois) throw new Error(j.erro || 'sem resposta');
+    const agora = new Date().toISOString();
+    if (j.vozDepois) {
+      envioBarra.style.width = '100%'; envioTxt.textContent = 'Pronto!';
+      await new Promise((ok) => setTimeout(ok, 250)); progresso(false);
+      balao.innerHTML = esc_(j.texto || ''); balao.classList.add('on'); falaAte = tick + 90; requestAnimationFrame(posBalao);   // o texto já aparece
+      const fp = document.getElementById('fPlay'); fp.classList.add('carregando'); fp.classList.remove('pronto');
+      document.getElementById('fInfo').textContent = '🎙 Gravando a voz dela…';
+      try {
+        const r2 = await fetch(url + (url.includes('?') ? '&' : '?') + 'voz=1', { redirect: 'follow', cache: 'no-store' });
+        const j2 = await r2.json();
+        if (!j2.b64) throw new Error(j2.erro || 'sem voz');
+        j = Object.assign({}, j, j2);
+      } finally { fp.classList.remove('carregando'); }
+    }
+    const quando = j.quando || agora;
+    dados.ultimaFala = { quando: quando, texto: j.texto, pergunta: j.pergunta, estagio: j.estagio, fase: j.fase || dados.fase };
+    dados.ultimaPergunta = { quando: quando, texto: j.pergunta, mime: 'audio/wav' };
+    if (envBlob) guardarFala('enviado', quando, envBlob);
     const bin = atob(j.b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-    if (falaAudio) URL.revokeObjectURL(falaAudio.src);
+    if (falaAudio && falaAudio.pause) falaAudio.pause();
     falaAudio = null; falaQuando = '';
     atualizarFita();
-    envioBarra.style.width = '100%'; envioTxt.textContent = 'Pronto!';
-    await new Promise((ok) => setTimeout(ok, 350)); progresso(false);
+    if (!envio.hidden) { envioBarra.style.width = '100%'; envioTxt.textContent = 'Pronto!'; await new Promise((ok) => setTimeout(ok, 350)); progresso(false); }
     const resp = new Blob([u8], { type: 'audio/wav' });
-    guardarFala('1', j.quando, resp); preBaixando['1'] = j.quando;
+    guardarFala('1', quando, resp); preBaixando['1'] = quando;
     await tocarFala(resp);
     if (falaAudio && !falaAudio.paused) falaAudio.addEventListener('ended', () => { conversando = false; proxFala = 30; }, { once: true });
     else conversando = false;
