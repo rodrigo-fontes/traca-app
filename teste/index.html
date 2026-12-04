@@ -533,7 +533,7 @@ nav.abas button[aria-selected=true]{color:#a83117!important}
 /* encaixe e cartucho */
 .costas .encaixe{position:absolute;top:0;left:20%;right:14%;height:30%;background:linear-gradient(#bfb9ad,#cfc9bd);box-shadow:inset 3px 0 2px rgba(0,0,0,.12),inset -3px 0 2px rgba(0,0,0,.12)}
 .costas .cartucho{all:unset;cursor:pointer;position:absolute;left:0;right:0;top:calc(var(--u,4px) * -.5);aspect-ratio:57/66;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;z-index:1;
-  background:linear-gradient(#b4b1bb,#a19ea8);clip-path:polygon(0 0,84% 0,84% 3.5%,100% 3.5%,100% 100%,0 100%);border-radius:0 0 calc(var(--u,4px) * 1.4) calc(var(--u,4px) * 1.4);
+  background:linear-gradient(#b4b1bb,#a19ea8);border-radius:calc(var(--u,4px) * .6) calc(var(--u,4px) * .6) calc(var(--u,4px) * 1.4) calc(var(--u,4px) * 1.4);
   box-shadow:inset 2px 2px 0 rgba(255,255,255,.35),inset -2px -3px 0 rgba(0,0,0,.18);transition:transform .38s cubic-bezier(.3,1.3,.5,1)}
 .costas.solto .cartucho{animation:cartTira .75s cubic-bezier(.3,.7,.3,1) forwards}
 .costas.pondo .cartucho{animation:cartPoe .7s cubic-bezier(.5,0,.5,1) forwards}
@@ -1118,7 +1118,7 @@ function ctxAudio() {
 // ---------- diagnóstico (Ajustes › Copiar diagnóstico) ----------
 // Guarda no aparelho os últimos acontecimentos de som, microfone e conversa (sem endereço nem chave), para
 // colar no chat quando algo der errado: assim a correção vem de dados, não de palpite.
-const APP_VERSAO = 'traca-teste-v42';
+const APP_VERSAO = 'traca-teste-v43';
 const DIAG = (() => { try { return JSON.parse(localStorage.getItem('traca-teste_diag') || '[]'); } catch (e) { return []; } })();
 function diag(ev, dados) {
   try {
