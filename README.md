@@ -4,7 +4,7 @@
 
 **O bichinho que come as páginas que você lê. Mora no país onde a história se passa, devora um livro de cada vez e conversa com você por voz.**
 
-![App](https://img.shields.io/badge/app-v35-e85a3c)
+![App](https://img.shields.io/badge/app-v36-e85a3c)
 ![PWA](https://img.shields.io/badge/PWA-iPhone%20%C2%B7%20Mac%20%C2%B7%20iPad-5A0FC8?logo=pwa&logoColor=white)
 ![Sem dados](https://img.shields.io/badge/reposit%C3%B3rio-sem%20dados%20nem%20chaves-22c55e)
 ![Gemini](https://img.shields.io/badge/voz-Gemini%20TTS-8E75B2?logo=googlegemini&logoColor=white)
@@ -36,7 +36,7 @@ A Traça é a parte de brincar do bot [**Roteiro de Leitura**](https://github.co
 | 🦋 | **Metamorfose** | Ovo até a primeira leitura; depois Larvinha, Lagarta leitora, Casulo, Mariposa e Mariposa sábia (uma fase a cada 20% do roteiro) e, no fim, a **Mariposa-atlas**, com asas de mapa. A cada 4% ela ganha **uma listra** no corpo |
 | 🗺️ | **Mora onde a história se passa** | o cenário da tela muda com o país do livro atual; cada país novo ganha um carimbo no passaporte |
 | 🍽 | **Cada livro é um prato** | o prato do dia é o livro atual; cada dia de leitura é uma refeição; terminar é **prato limpo** |
-| 🎙️ | **Conversa por voz** | segure **FALAR**, pergunte qualquer coisa, e ela responde com a voz dela (que muda com a fase), com filtro de rádio |
+| 🎙️ | **Conversa por voz** | segure **MIC**, pergunte qualquer coisa, e ela responde com a voz dela (que muda com a fase), com filtro de rádio |
 | 🧠 | **Lembra de você** | as últimas conversas e o que você contou ("vou ler no ônibus") |
 | 📊 | **Card, Mapa e Painel** | medidores, jornada, páginas por dia, meta, seções e recordes |
 
@@ -58,13 +58,14 @@ Os números nos prints correspondem às legendas logo abaixo de cada um (as imag
 
 **1** Tela de pontos 44×32, com os ícones em cima e embaixo<br>
 **2** LED: vermelho ligado, amarelo piscando enquanto ela pensa<br>
-**3** Chave de som<br>
-**4** FALAR: segure para conversar<br>
-**5** RESET: recarrega os dados da planilha<br>
-**6** Botões do aparelho: **‹** volta, **↵** abre, **›** passa de ícone<br>
-**7** Abas: Traça, Card, Mapa e Painel
+**3** Direcional: os lados andam pelos ícones; cima e baixo trocam de fileira (numa tela aberta, passam as páginas)<br>
+**4** Chave de som (mudo ou som)<br>
+**5** **A** abre e **B** volta<br>
+**6** MIC: segure para conversar<br>
+**7** RESET: volta para a tela inicial da Traça e recarrega os dados<br>
+**8** Abas: Traça, Card, Mapa e Painel
 
-Toque na tela para fazer carinho.
+Toque na tela para fazer carinho. No teclado: setas, Enter (A) e Esc (B). E o aparelho guarda um segredo nos botões: dizem que dá para ver o cartucho dela. 🕹️
 
 </td>
 <td width="33%" valign="top">
@@ -111,7 +112,7 @@ Toque na tela para fazer carinho.
 
 **1** A etapa: enviando, ouvindo e pensando, com a barrinha<br>
 **2** O LED pisca amarelo<br>
-**3** FALAR: segure para falar de novo
+**3** MIC: segure para falar de novo
 
 E "…" em cima da cabeça dela.
 
@@ -123,7 +124,7 @@ E "…" em cima da cabeça dela.
 <img src="img/celular-falando.png" alt="A Traça respondendo, com marcações numeradas" width="100%">
 
 **1** Balão de HQ: a legenda acompanha a voz, palavra por palavra, e a boca mexe com o volume<br>
-**2** FALAR de novo para responder
+**2** MIC de novo para responder
 
 </td>
 </tr>
@@ -141,7 +142,7 @@ E "…" em cima da cabeça dela.
 
 ## 🎙️ Conversar com ela
 
-1. **Segure FALAR.** Toca um bip e o painel mostra *"abrindo…"*. Quando aparecer **"Fale agora"**, fale.
+1. **Segure MIC.** Toca um bip e o painel mostra *"abrindo…"*. Quando aparecer **"Fale agora"**, fale.
 2. **Solte para enviar** (ou arraste para o lado para cancelar). Um toque rápido também vale: toque de novo para enviar.
 3. Ela **ouve e pensa** (reticências na tela) e **grava a resposta**. A voz toca sozinha e a legenda aparece junto, sem estragar a surpresa.
 
@@ -192,7 +193,7 @@ flowchart LR
 ```
 
 - **Sem servidor próprio:** o app é estático (GitHub Pages) e conversa com a mesma implantação do Apps Script que atende o bot, por uma API com chave separada (`TRACA_SEGREDO`).
-- **Rápido:** o estado dela fica guardado por 10 minutos no servidor; quando você aperta FALAR, o app já acorda o servidor. A resposta vem em duas partes: o texto (na hora) e a voz (logo depois). Seu áudio sobe em qualidade de telefone, sem o silêncio do começo e do fim.
+- **Rápido:** o estado dela fica guardado por 10 minutos no servidor; quando você aperta MIC, o app já acorda o servidor. A resposta vem em duas partes: o texto (na hora) e a voz (logo depois). Seu áudio sobe em qualidade de telefone, sem o silêncio do começo e do fim.
 - **Funciona sem internet** com os últimos dados que abriu (service worker), e guarda as falas no aparelho para tocar na hora.
 - **O servidor se atualiza sozinho:** toda versão nova do bot (e da API que este app usa) passa pelo bot de testes e se instala de madrugada no Apps Script; se o teste falhar, ele volta sozinho para a versão anterior. O app avisa no topo quando ele próprio tem versão nova.
 
