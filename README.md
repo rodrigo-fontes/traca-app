@@ -2,9 +2,9 @@
 
 # 🐛 Traça · tamagotchi de leitura
 
-**O bichinho que come as páginas que você lê. Mora no país onde a história se passa, luta contra cada livro e conversa com você por voz.**
+**O bichinho que come as páginas que você lê. Mora no país onde a história se passa, devora um livro de cada vez e conversa com você por voz.**
 
-![App](https://img.shields.io/badge/app-v30-e85a3c)
+![App](https://img.shields.io/badge/app-v32-e85a3c)
 ![PWA](https://img.shields.io/badge/PWA-iPhone%20%C2%B7%20Mac%20%C2%B7%20iPad-5A0FC8?logo=pwa&logoColor=white)
 ![Sem dados](https://img.shields.io/badge/reposit%C3%B3rio-sem%20dados%20nem%20chaves-22c55e)
 ![Gemini](https://img.shields.io/badge/voz-Gemini%20TTS-8E75B2?logo=googlegemini&logoColor=white)
@@ -33,9 +33,9 @@ A Traça é a parte de brincar do bot [**Roteiro de Leitura**](https://github.co
 | | Recurso | Como funciona |
 |---|---|---|
 | 📖 | **Come o que você lê** | cada página registrada no bot vira comida; sem leitura, ela fica com fome, adoece e até hiberna |
-| 🥚 | **Seis fases** | Ovo, Larvinha, Lagarta leitora, Casulo, Mariposa e Campeã, conforme você avança no roteiro |
+| 🦋 | **Metamorfose** | Ovo até a primeira leitura; depois Larvinha, Lagarta leitora, Casulo, Mariposa e Mariposa sábia (uma fase a cada 20% do roteiro) e Campeã no fim. A cada 4% ela ganha **uma listra** no corpo |
 | 🗺️ | **Mora onde a história se passa** | o cenário da tela muda com o país do livro atual; cada país novo ganha um carimbo no passaporte |
-| 🥊 | **Luta contra cada livro** | as páginas do livro são a vida do adversário: rounds, nocautes e a luta mais rápida |
+| 🍽 | **Cada livro é um prato** | o prato do dia é o livro atual; cada dia de leitura é uma refeição; terminar é **prato limpo** |
 | 🎙️ | **Conversa por voz** | segure **FALAR**, pergunte qualquer coisa, e ela responde com a voz dela (que muda com a fase), com filtro de rádio |
 | 🧠 | **Lembra de você** | as últimas conversas e o que você contou ("vou ler no ônibus") |
 | 📊 | **Card, Mapa e Painel** | medidores, jornada, páginas por dia, meta, seções e recordes |
@@ -61,9 +61,9 @@ Tela de pontos 44×32, chave de som, botão FALAR e os três botões do aparelho
 
 **🪪 Card**
 
-<img src="img/celular-card.png" alt="Card com medidores, luta atual e jornada" width="100%">
+<img src="img/celular-card.png" alt="Card com medidores, prato do dia e jornada" width="100%">
 
-Fase, faixa, humor, os quatro medidores, a luta contra o livro atual e a jornada no roteiro.
+Fase e listras, humor, os quatro medidores, o prato do dia (quanto falta e em que refeição) e a jornada no roteiro.
 
 </td>
 <td width="33%" valign="top">
@@ -133,7 +133,8 @@ Os dois tocadores embaixo do console guardam **o último áudio que você mandou
 | 🐛 Lagarta leitora | adolescente |
 | 🫘 Casulo | jovem adulta |
 | 🦋 Mariposa | adulta |
-| 🏆 Campeã | idosa, sábia |
+| 🦋 Mariposa sábia | adulta madura, serena |
+| 🏆 Campeã | idosa, contadora de histórias |
 
 ---
 
