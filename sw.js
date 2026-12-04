@@ -1,6 +1,6 @@
 // Traça · service worker: guarda os arquivos do app para abrir sem internet.
 // Os dados vêm da API (outro endereço) e não passam por aqui: o app guarda o último estado no aparelho.
-const CACHE = 'traca-v42';
+const CACHE = 'traca-v43';
 const ARQUIVOS = ['./', 'index.html', 'manifest.webmanifest', 'icone-192.png', 'icone-512.png', 'icone-180.png', 'kalam-700.woff2'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARQUIVOS)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {
