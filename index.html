@@ -795,10 +795,11 @@ function saudacao() {
 
 // ---------- som de piezo ----------
 let audio = null, som = guarda.ler('som') !== false;
-// O som do aparelho (Web Audio). No iPhone: precisa ser criado/retomado dentro de um toque, e por padrão ele
-// obedece a chave de silencioso. "playback" faz ele tocar como mídia (igual a um vídeo), mesmo no silencioso.
+// O som do aparelho (Web Audio). No iPhone precisa ser criado/retomado dentro de um toque.
+// Atenção: a sessão de áudio "playback" do iPhone DESLIGA o microfone. Por isso fica no automático e só vira
+// "play-and-record" enquanto grava (sessaoAudio).
+function sessaoAudio(tipo) { try { if (navigator.audioSession && navigator.audioSession.type !== tipo) navigator.audioSession.type = tipo; } catch (e) { /* Safari antigo */ } }
 function ctxAudio() {
-  try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) { /* Safari antigo */ }
   audio = audio || new (window.AudioContext || window.webkitAudioContext)();
   if (audio.state !== 'running') { try { audio.resume(); } catch (e) { /* tenta no próximo toque */ } }
   return audio;
@@ -1114,6 +1115,41 @@ async function preBaixar(qual, quando, bt, ouvida) {
   } catch (e) { preBaixando[qual] = ''; }                         // tenta de novo na próxima atualização
 }
 
+// Toca um áudio pelo Web Audio (o mesmo "alto-falante" dos cliques, já liberado pelos toques). No iPhone isso
+// funciona onde o elemento <audio> falhava. Imita o pedaço do <audio> que o player usa.
+class TocadorWA {
+  constructor() { this.ev = {}; this.buf = null; this.fonte = null; this.inicio = 0; this.pos = 0; this.paused = true; this.duration = 0; this.src = ''; this._t = 0; }
+  addEventListener(n, f, o) { (this.ev[n] = this.ev[n] || []).push({ f, once: o && o.once }); }
+  _emit(n) { const l = this.ev[n] || []; this.ev[n] = l.filter((x) => !x.once); l.forEach((x) => { try { x.f(); } catch (e) { /* segue */ } }); }
+  async carregar(blob) {
+    const ctx = ctxAudio(), ab = await blob.arrayBuffer();
+    this.buf = await new Promise((ok, nao) => { const p = ctx.decodeAudioData(ab, ok, nao); if (p && p.then) p.then(ok, nao); });
+    this.duration = this.buf.duration;
+  }
+  get currentTime() { return this.paused || !audio ? this.pos : Math.min(this.duration, audio.currentTime - this.inicio); }
+  set currentTime(v) { this.pos = v; }
+  play() {
+    const ctx = ctxAudio();
+    if (!this.buf) return Promise.reject(new Error('sem áudio'));
+    this._parar();
+    const f = ctx.createBufferSource(); f.buffer = this.buf; f.connect(ctx.destination); this.fonte = f;
+    this.inicio = ctx.currentTime - this.pos;
+    f.onended = () => { if (this.fonte !== f) return; this.fonte = null; this.paused = true; this.pos = 0; clearInterval(this._t); this._emit('ended'); this._emit('pause'); };
+    f.start(0, this.pos); this.paused = false;
+    clearInterval(this._t); this._t = setInterval(() => this._emit('timeupdate'), 200);
+    this._emit('play');
+    if (ctx.state === 'running') return Promise.resolve();
+    return Promise.race([ctx.resume().then(() => { if (ctx.state !== 'running') throw 0; }),          // sem toque recente, o aparelho pode não deixar
+      new Promise((_, nao) => setTimeout(nao, 1200))]).catch(() => {
+        this._parar(); this.paused = true; clearInterval(this._t);
+        const e = new Error('o aparelho pediu um toque'); e.name = 'NotAllowedError'; throw e;
+      });
+  }
+  pause() { if (this.paused) return; this.pos = this.currentTime; this._parar(); this.paused = true; clearInterval(this._t); this._emit('pause'); }
+  _parar() { if (this.fonte) { const f = this.fonte; this.fonte = null; try { f.stop(); } catch (e) { /* já parou */ } } }
+  load() {}
+}
+
 // Monta um player. 1º toque: baixa o áudio (círculo girando, botão travado) e o ▶ fica azul = pronto.
 // 2º toque: toca (o ▶ volta à cor normal); tocando, outro toque pausa. Áudio que acabou de chegar toca direto.
 function player(cfg) {
@@ -1131,12 +1167,12 @@ function player(cfg) {
     let a = estado.a;
     if (!chegou && !pronto && (!a || estado.q !== info.quando)) pronto = falasMem[cfg.qual] && falasMem[cfg.qual].quando === info.quando ? falasMem[cfg.qual].blob : null;   // já baixada: toca na hora
     if (!pronto && a && estado.q === info.quando && !a.paused) { a.pause(); return; }
-    const montar = (blob) => {
+    const montar = async (blob) => {
       if (a) { a.pause(); if (/^blob:/.test(a.src)) URL.revokeObjectURL(a.src); }
-      a = cfg.elemento ? cfg.elemento() : new Audio();
-      a.src = URL.createObjectURL(blob); a._info = info; cfg.guardar(a, info.quando);
-      if (a._ligado) return;
-      a._ligado = true;
+      let novo = new TocadorWA();
+      try { await novo.carregar(blob); }
+      catch (e) { novo = new Audio(); novo.setAttribute('playsinline', ''); novo.src = URL.createObjectURL(blob); }   // formato que o Web Audio não lê
+      a = novo; a._info = info; cfg.guardar(a, info.quando);
       a.addEventListener('timeupdate', () => { document.getElementById(cfg.prog).style.width = (100 * a.currentTime / (a.duration || 1)).toFixed(1) + '%'; });
       a.addEventListener('play', () => { if (a.src === SILENCIO) return; bt.classList.remove('pronto'); ico.setAttribute('d', 'M7 5h4v14H7zM13 5h4v14h-4z'); if (cfg.aoTocar) cfg.aoTocar(a, a._info); });
       a.addEventListener('pause', () => { ico.setAttribute('d', 'M8 5l11 7-11 7z'); });
@@ -1155,13 +1191,13 @@ function player(cfg) {
           if (/sem áudio|não encontrado|nenhum/.test(e.message || '')) throw e;
           throw new Error(ctrl.signal.aborted ? 'a planilha demorou demais' : 'sem conexão');
         } finally { clearTimeout(limite); if (cfg.baixando === ctrl) cfg.baixando = null; }
-        montar(blob);
-        await new Promise((ok) => { a.addEventListener('canplaythrough', ok, { once: true }); a.addEventListener('error', ok, { once: true }); a.load(); setTimeout(ok, 4000); });
+        await montar(blob);
+        if (!(a instanceof TocadorWA)) await new Promise((ok) => { a.addEventListener('canplaythrough', ok, { once: true }); a.addEventListener('error', ok, { once: true }); a.load(); setTimeout(ok, 4000); });
         bt.classList.remove('carregando'); bt.removeAttribute('aria-busy'); bt.classList.add('pronto');
         atualizarFita();
         return;                                                   // espera o toque para tocar
       }
-      if (pronto) montar(pronto);
+      if (pronto) await montar(pronto);
       [falaAudio, envAudio].forEach((x) => { if (x && x !== a && !x.paused) x.pause(); });   // um de cada vez
       a.currentTime = 0;
       try { await a.play(); }
@@ -1182,7 +1218,7 @@ function player(cfg) {
     }
   };
 }
-const tocarFala = player({ qual: '1', bt: 'fPlay', ico: 'fIco', prog: 'fProg', txt: 'fInfo', info: () => dados && dados.ultimaFala, elemento: () => tocadorFala,
+const tocarFala = player({ qual: '1', bt: 'fPlay', ico: 'fIco', prog: 'fProg', txt: 'fInfo', info: () => dados && dados.ultimaFala,
   estado: () => ({ a: falaAudio, q: falaQuando }), guardar: (a, q) => { falaAudio = a; falaQuando = q; },
   aoTocar: (a, f) => { balao.innerHTML = esc_(f.texto || ''); balao.classList.add('on'); falaAte = tick + Math.ceil((a.duration || 4) * 2) + 2; requestAnimationFrame(posBalao); },
   depois: (f) => { guarda.por('falaVista', f.quando); document.getElementById('fNova').hidden = true; } });
@@ -1264,8 +1300,10 @@ async function talvezPedirMic() {
 }
 document.getElementById('pedeMicSim').addEventListener('click', async () => {
   try {
+    sessaoAudio('play-and-record');
     const st = await navigator.mediaDevices.getUserMedia({ audio: true });   // o aparelho mostra o pedido de permissão
     st.getTracks().forEach((t) => t.stop());                     // só pediu: não fica gravando
+    sessaoAudio('auto');
     aviso('Obrigada! Agora é só segurar FALAR 🎙', 8);
   } catch (e) { aviso('Sem microfone eu não te ouço. Dá para liberar depois nos Ajustes do aparelho.', 10); }
   guarda.por('micPedido', true); pedeMic.hidden = true;
@@ -1320,10 +1358,11 @@ function desenharOnda() {
 async function comecarGravar() {
   if (gravador || bFalar.classList.contains('enviando')) return;
   try {
+    sessaoAudio('play-and-record');
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     pedacos = []; gravador = new MediaRecorder(stream); vaiCancelar = false;
     gravador.ondataavailable = (e) => { if (e.data && e.data.size) pedacos.push(e.data); };
-    gravador.onstop = () => { stream.getTracks().forEach((t) => t.stop()); if (gravador && gravador.cancelado) { gravador = null; return; } enviarGravacao(); };
+    gravador.onstop = () => { stream.getTracks().forEach((t) => t.stop()); sessaoAudio('auto'); if (gravador && gravador.cancelado) { gravador = null; return; } enviarGravacao(); };
     try {
       ctxAudio();
       analisador = audio.createAnalyser(); analisador.fftSize = 512; audio.createMediaStreamSource(stream).connect(analisador);
@@ -1335,7 +1374,11 @@ async function comecarGravar() {
     document.getElementById('gravaDica').textContent = modoToque ? 'Toque de novo para enviar' : 'Solte para enviar · arraste para o lado para cancelar';
     cancelAnimationFrame(ondaRaf); desenharOnda();
     limiteGrav = setTimeout(pararGravar, 30000);                  // no máximo 30 segundos
-  } catch (e) { aviso('Preciso do microfone para ouvir você. Libere nas permissões do navegador.', 10); gravador = null; }
+  } catch (e) {
+    sessaoAudio('auto'); gravador = null;
+    aviso(e && e.name === 'NotAllowedError' ? 'O microfone está bloqueado para o app. Libere em Ajustes › Apps › Safari › Microfone e abra o app de novo.'
+      : 'Não consegui ligar o microfone agora (' + ((e && e.name) || 'erro') + '). Feche e abra o app.', 12);
+  }
 }
 function pararGravar(cancelar) {
   clearTimeout(limiteGrav);
