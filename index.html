@@ -1125,7 +1125,7 @@ function ctxAudio() {
 // ---------- diagnóstico (Ajustes › Copiar diagnóstico) ----------
 // Guarda no aparelho os últimos acontecimentos de som, microfone e conversa (sem endereço nem chave), para
 // colar no chat quando algo der errado: assim a correção vem de dados, não de palpite.
-const APP_VERSAO = 'traca-v48';
+const APP_VERSAO = 'traca-v49';
 const DIAG = (() => { try { return JSON.parse(localStorage.getItem('traca_diag') || '[]'); } catch (e) { return []; } })();
 function diag(ev, dados) {
   try {
@@ -2321,9 +2321,10 @@ function sinc(estado, texto, grande) {
   sincFim = setTimeout(() => led.classList.remove('sincronizou', 'falhou'), estado === 'ok' ? 1500 : 6000);
 }
 // Etapa 2 do FlipKin: o mesmo estado, lido do banco (rápido). A conversa e tudo o mais seguem vindo da planilha;
-// se o banco falhar ou demorar, nada muda: o app espera a planilha como antes. A chave é a mesma do link (?t=).
+// se o banco falhar ou demorar, nada muda: o app espera a planilha como antes. A chave é a mesma do link (?t=), mas
+// vai ao banco num cabeçalho, e não no endereço, para não ficar em registros de acesso (FlipKin, Issue #41).
 const BANCO = 'https://idgsnldpvvvnylioahox.supabase.co/functions/v1/estado';
-function urlBanco(api) { const m = String(api || '').match(/[?&]t=([^&#]+)/); return m ? BANCO + '?t=' + m[1] : null; }
+function chaveBanco(api) { const m = String(api || '').match(/[?&]t=([0-9a-f]{64})(?:[&#]|$)/); return m ? m[1] : null; }
 async function carregar(tentativa = 0) {
   if (consulta) return;
   clearTimeout(retentativa);
@@ -2341,8 +2342,8 @@ async function carregar(tentativa = 0) {
   const ctrl = new AbortController();
   consulta = ctrl;
   const limite = setTimeout(() => ctrl.abort(), 12000);
-  const ub = !tentativa && urlBanco(url);
-  if (ub) jsonComPrazo(ub, { cache: 'no-store' }, 8000).then((b) => {
+  const cb = !tentativa && chaveBanco(url);
+  if (cb) jsonComPrazo(BANCO, { cache: 'no-store', headers: { 'x-flipkin-chave': cb } }, 8000).then((b) => {
     if (consulta !== ctrl || b?.erro || !estadoValido(b)) return;   // a planilha já respondeu, ou o banco não serve: segue como antes
     aplicar(b, 'api'); guarda.por('ultimo', b); exemplo(false);
     fonte('Ao vivo pelo banco · conferindo a planilha…', true);
