@@ -1,10 +1,10 @@
 <div align="center">
 
-# 🐛 Traça · tamagotchi de leitura
+# 🎮 FlipKin · console de leitura
 
-**O bichinho que come as páginas que você lê. Mora no país onde a história se passa, devora um livro de cada vez e conversa com você por voz.**
+**O console de leitura onde a Traça, o bichinho que come as páginas que você lê, vive. Mora no país onde a história se passa, devora um livro de cada vez e conversa com você por voz.**
 
-![App](https://img.shields.io/badge/app-v44-e85a3c)
+![App](https://img.shields.io/badge/app-v46-e85a3c)
 ![PWA](https://img.shields.io/badge/PWA-iPhone%20%C2%B7%20Mac%20%C2%B7%20iPad-5A0FC8?logo=pwa&logoColor=white)
 ![Sem dados](https://img.shields.io/badge/reposit%C3%B3rio-sem%20dados%20nem%20chaves-22c55e)
 ![Gemini](https://img.shields.io/badge/voz-Gemini%20TTS-8E75B2?logo=googlegemini&logoColor=white)
@@ -38,6 +38,7 @@ A Traça é a parte de brincar do bot [**Roteiro de Leitura**](https://github.co
 | 🍽 | **Cada livro é um prato** | o prato do dia é o livro atual; cada dia de leitura é uma refeição; terminar é **prato limpo** |
 | 🎙️ | **Conversa por voz** | segure **MIC**, pergunte qualquer coisa, e ela responde com a voz dela (que muda com a fase), com filtro de rádio |
 | 🧠 | **Lembra de você** | as últimas conversas e o que você contou ("vou ler no ônibus") |
+| 🎮 | **Console FlipKin** | o corpo do console leva a logo do FlipKin (o sistema multiusuário que vem aí): FlipKin em itálico e as quatro barras coloridas; a Traça segue sendo o pet da tela |
 | 📊 | **Card, Mapa e Painel** | medidores, jornada, páginas por dia, meta, seções e recordes |
 | 💤 | **Opcional** | a chave **OFF · ON** no alto do console desliga a Traça: a tela apaga como uma TV de tubo, ela para de pedir comida, falar e mandar avisos (no app e no bot) e o tempo dela congela. A leitura continua contando; ao religar, ela acorda contando o que você leu |
 
@@ -186,7 +187,7 @@ Quando sair uma versão nova do app, aparece no topo **"✨ Versão nova do app 
 flowchart LR
     V["📱 Você"] -->|registra leitura| T["🤖 Bot no Telegram"]
     T --> S["📊 Planilha"]
-    App["🐛 App da Traça<br/>(este repositório)"] -->|"estado (GET, chave própria)"| A["⚙️ Apps Script"]
+    App["🐛 App FlipKin<br/>(este repositório)"] -->|"estado (GET, chave própria)"| A["⚙️ Apps Script"]
     A <--> S
     App -->|"áudio (POST)"| A
     A <-->|ouve e responde| G["✨ Gemini"]

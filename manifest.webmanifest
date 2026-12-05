@@ -1,7 +1,7 @@
 {
-  "name": "Traça · tamagotchi de leitura",
-  "short_name": "Traça",
-  "description": "O bichinho virtual que come as suas leituras.",
+  "name": "FlipKin · console de leitura",
+  "short_name": "FlipKin",
+  "description": "O console de leitura onde a Traça come os livros que você lê.",
   "lang": "pt-BR",
   "scope": "./",
   "display": "standalone",
