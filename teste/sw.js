@@ -1,6 +1,6 @@
 // Traça · service worker: guarda os arquivos do app para abrir sem internet.
 // Os dados vêm da API (outro endereço) e não passam por aqui: o app guarda o último estado no aparelho.
-const CACHE = 'traca-teste-v49';
+const CACHE = 'traca-teste-v50';
 const ARQUIVOS = ['./', 'index.html', 'manifest.webmanifest', 'icone-192.png', 'icone-512.png', 'icone-180.png', 'kalam-700.woff2'];
 // 'reload' e 'no-cache': pulam a cópia de 10 minutos do navegador (o GitHub Pages manda guardar), senão a versão
 // nova do service worker nasceria com a página velha e o aviso de versão nova recarregaria sem mudar nada.

@@ -583,6 +583,9 @@ nav.abas button[aria-selected=true]{color:#a83117!important}
 <style id="console-liga">
 /* ===== Liga/desliga da Traça ===== */
 .game{padding-top:calc(var(--u,4px) * 9.5)!important}
+.game .versao{position:absolute!important;top:calc(var(--u,4px) * 5.6);transform:translateY(-50%);right:calc(var(--u,4px) * 18);z-index:3!important;
+  font:400 calc(var(--u,4px) * 2.6) Silkscreen,monospace;color:#2e2b6e;opacity:.72;letter-spacing:.06em;line-height:1;pointer-events:none;white-space:nowrap}
+.game.verso .versao{visibility:hidden}
 .game #sLiga{position:absolute!important;top:calc(var(--u,4px) * 5.6);transform:translateY(-50%);left:calc(var(--u,4px) * 18);z-index:3!important;display:flex;align-items:center;gap:calc(var(--u,4px) * 1.4);
   background:none;border:0;padding:0;cursor:pointer;line-height:1;font:400 calc(var(--u,4px) * 3) Silkscreen,monospace;color:#2e2b6e;letter-spacing:.06em}
 .game #sLiga .trilho{position:relative;display:block;width:calc(var(--u,4px) * 12);height:calc(var(--u,4px) * 4.2);border-radius:calc(var(--u,4px) * .6);background:#3b3934;box-shadow:inset 0 2px 3px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.6)}
@@ -669,6 +672,7 @@ html.traca-off #med,html.traca-off #luta{display:none!important}
           <i class="microfone" aria-hidden="true"><b></b><em>MIC</em></i>
           <i class="parafuso p1" aria-hidden="true"></i><i class="parafuso p2" aria-hidden="true"></i><i class="parafuso p3" aria-hidden="true"></i><i class="parafuso p4" aria-hidden="true"></i>
           <button id="sLiga" type="button" aria-pressed="true" aria-label="Traça ligada: toque para desligar"><b class="off">OFF</b><span class="trilho"><i></i></span><b class="on">ON</b></button>
+          <span class="versao" id="versaoApp" aria-label="Versão do app"></span>
           <div class="moldura">
             <div class="marca"><span>TELA DE PONTOS · 44×32</span><i aria-hidden="true"><b id="led"></b><b></b><em>BAT</em></i></div>
             <div class="lcd" id="lcd">
@@ -1125,7 +1129,7 @@ function ctxAudio() {
 // ---------- diagnóstico (Ajustes › Copiar diagnóstico) ----------
 // Guarda no aparelho os últimos acontecimentos de som, microfone e conversa (sem endereço nem chave), para
 // colar no chat quando algo der errado: assim a correção vem de dados, não de palpite.
-const APP_VERSAO = 'traca-teste-v49';
+const APP_VERSAO = 'traca-teste-v50';
 const DIAG = (() => { try { return JSON.parse(localStorage.getItem('traca-teste_diag') || '[]'); } catch (e) { return []; } })();
 function diag(ev, dados) {
   try {
@@ -2324,6 +2328,14 @@ function sinc(estado, texto, grande) {
 // se o banco falhar ou demorar, nada muda: o app espera a planilha como antes. A chave é a mesma do link (?t=), mas
 // vai ao banco num cabeçalho, e não no endereço, para não ficar em registros de acesso (FlipKin, Issue #41).
 const BANCO = 'https://fxtesfbvuxdpbacgnihy.supabase.co/functions/v1/estado';
+// Versão do app no console (canto oposto ao OFF/ON). Ganha "· BD" quando o banco do FlipKin respondeu nesta abertura.
+let bancoRespondeu = false;
+function mostrarVersao() {
+  const el = typeof document !== 'undefined' && document.getElementById('versaoApp'); if (!el) return;
+  el.textContent = 'v' + APP_VERSAO.replace(/\D+/g, '') + (bancoRespondeu ? ' · BD' : '');
+  el.title = bancoRespondeu ? 'Estado também lido do banco do FlipKin' : 'Estado lido da planilha';
+}
+mostrarVersao();
 function chaveBanco(api) { const m = String(api || '').match(/[?&]t=([0-9a-f]{64})(?:[&#]|$)/); return m ? m[1] : null; }
 async function carregar(tentativa = 0) {
   if (consulta) return;
@@ -2343,8 +2355,12 @@ async function carregar(tentativa = 0) {
   consulta = ctrl;
   const limite = setTimeout(() => ctrl.abort(), 12000);
   const cb = !tentativa && chaveBanco(url);
+  const t0Banco = Date.now();
   if (cb) jsonComPrazo(BANCO, { cache: 'no-store', headers: { 'x-flipkin-chave': cb } }, 8000).then((b) => {
-    if (consulta !== ctrl || b?.erro || !estadoValido(b)) return;   // a planilha já respondeu, ou o banco não serve: segue como antes
+    const valido = !b?.erro && estadoValido(b);
+    diag(valido ? 'banco respondeu' : 'banco recusou', { ms: Date.now() - t0Banco, erro: b?.erro || null, antesDaPlanilha: consulta === ctrl });
+    if (valido) { bancoRespondeu = true; mostrarVersao(); }
+    if (consulta !== ctrl || !valido) return;   // a planilha já respondeu, ou o banco não serve: segue como antes
     aplicar(b, 'api'); guarda.por('ultimo', b); exemplo(false);
     fonte('Ao vivo pelo banco · conferindo a planilha…', true);
     diag('estado pelo banco', {});
