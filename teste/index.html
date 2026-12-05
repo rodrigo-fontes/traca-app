@@ -15,8 +15,8 @@
 <title>Traça · TESTE</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <!-- Fontes sem travar a abertura: se a internet demorar, o app abre com a fonte do sistema e troca depois -->
-<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Nunito:wght@600;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<noscript><link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Nunito:wght@600;800&display=swap" rel="stylesheet"></noscript>
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Silkscreen&family=Nunito:wght@600;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Silkscreen&family=Nunito:wght@600;800&display=swap" rel="stylesheet"></noscript>
 <script>
   // Se algo quebrar na abertura, mostra o erro na tela (em vez de uma tela vazia) para dar para consertar.
   addEventListener('error', (e) => {
@@ -450,6 +450,13 @@ nav.abas button[aria-selected=true]{color:#a83117!important}
 .game .lcd{box-shadow:inset 0 2px 6px rgba(0,0,0,.35),0 0 0 2px rgba(0,0,0,.25)!important}
 .game .marca{color:#e3e5ef!important;white-space:nowrap}.game .marca span{font-size:calc(var(--u,4px) * 2.6)!important}.game .marca i em{color:#c4c7d6!important}
 .game .logo b{color:#2e2b6e!important;text-shadow:0 1px 0 rgba(255,255,255,.6)!important}
+/* logo FlipKin no corpo (a mesma da logo aprovada, versão "no corpo do console"): Russo One em itálico e as quatro barras */
+.game .logo{gap:calc(var(--u,4px) * 2.4)!important}
+.game .logo b{font:400 calc(var(--u,4px) * 6) 'Russo One',Nunito,sans-serif!important;letter-spacing:0!important;transform:skewX(-12deg);text-shadow:1px 1px 0 rgba(255,255,255,.6),-1px -1px 0 rgba(0,0,0,.15)!important}
+.game .logo .listras{gap:calc(var(--u,4px) * 1)!important;transform:skewX(-12deg)!important}
+.game .logo .listras i{width:calc(var(--u,4px) * 1.5)!important;height:calc(var(--u,4px) * 5.4)!important;border-radius:0!important}
+.game .logo .listras i:nth-child(1){background:#ffd23f!important}.game .logo .listras i:nth-child(2){background:#4fae32!important}
+.game .logo .listras i:nth-child(3){background:#3aa6e8!important}.game .logo .listras i:nth-child(4){background:#e85a3c!important}
 /* SOM: chave deslizante retrô, entre o direcional e os botões A e B */
 .game #sSom{position:static!important;display:flex!important;flex-direction:column!important;align-items:center;gap:calc(var(--u,4px) * 1.2)!important;color:#2e2b6e!important;font:400 calc(var(--u,4px) * 3.2) Silkscreen,monospace!important;background:none;border:0;padding:0;cursor:pointer;align-self:center;margin-top:calc(var(--u,4px) * 4)}
 .game #sSom .chave{gap:calc(var(--u,4px) * 1.2)!important}
@@ -671,7 +678,7 @@ html.traca-off #med,html.traca-off #luta{display:none!important}
             </div>
           </div>
           <div class="ctrl">
-          <div class="logo" aria-hidden="true"><b>TRAÇA</b><i class="listras"><i></i><i></i><i></i></i></div>
+          <div class="logo" aria-hidden="true"><b>FlipKin</b><i class="listras"><i></i><i></i><i></i><i></i></i></div>
           <div class="botoes">
             <div class="cruz" role="group" aria-label="Direcional">
               <button class="btn cima" id="bU" aria-label="Cima"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
@@ -1118,7 +1125,7 @@ function ctxAudio() {
 // ---------- diagnóstico (Ajustes › Copiar diagnóstico) ----------
 // Guarda no aparelho os últimos acontecimentos de som, microfone e conversa (sem endereço nem chave), para
 // colar no chat quando algo der errado: assim a correção vem de dados, não de palpite.
-const APP_VERSAO = 'traca-teste-v44';
+const APP_VERSAO = 'traca-teste-v45';
 const DIAG = (() => { try { return JSON.parse(localStorage.getItem('traca-teste_diag') || '[]'); } catch (e) { return []; } })();
 function diag(ev, dados) {
   try {
