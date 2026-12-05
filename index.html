@@ -1129,7 +1129,7 @@ function ctxAudio() {
 // ---------- diagnóstico (Ajustes › Copiar diagnóstico) ----------
 // Guarda no aparelho os últimos acontecimentos de som, microfone e conversa (sem endereço nem chave), para
 // colar no chat quando algo der errado: assim a correção vem de dados, não de palpite.
-const APP_VERSAO = 'traca-v50';
+const APP_VERSAO = 'traca-v51';
 const DIAG = (() => { try { return JSON.parse(localStorage.getItem('traca_diag') || '[]'); } catch (e) { return []; } })();
 function diag(ev, dados) {
   try {
@@ -2212,10 +2212,16 @@ async function checarVersao() {
   try {
     const t = await (await fetch('sw.js?c=' + Date.now(), { cache: 'no-store' })).text();
     const v = (t.match(/CACHE = '([^']+)'/) || [])[1];
-    if (v && v !== APP_VERSAO) { document.getElementById('versaoNova').hidden = false; diag('versão nova disponível', { nova: v }); }
+    if (v && v !== APP_VERSAO) {
+      diag('versão nova disponível', { nova: v });
+      // v51: sem toque nos últimos 30 s (acabou de abrir ou de voltar ao app), troca sozinha; no meio do uso, o aviso do topo
+      if (Date.now() - ultimoToque > 30000) { diag('versão nova aplicada sozinha', { nova: v }); aplicarVersaoNova(); }
+      else document.getElementById('versaoNova').hidden = false;
+    }
   } catch (e) { /* sem internet: confere depois */ }
 }
-document.getElementById('versaoNova').addEventListener('click', async () => {
+document.getElementById('versaoNova').addEventListener('click', aplicarVersaoNova);
+async function aplicarVersaoNova() {
   try {
     const r = await navigator.serviceWorker.getRegistration();
     if (r) {
@@ -2228,7 +2234,7 @@ document.getElementById('versaoNova').addEventListener('click', async () => {
     }
   } catch (e) { /* recarrega assim mesmo */ }
   location.reload();
-});
+}
 addEventListener('load', () => setTimeout(checarVersao, 3000));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checarVersao(); });
 // App instalável: funciona sem internet com o que já foi aberto (só no endereço publicado).
