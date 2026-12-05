@@ -1,8 +1,10 @@
 // Traça · service worker: guarda os arquivos do app para abrir sem internet.
 // Os dados vêm da API (outro endereço) e não passam por aqui: o app guarda o último estado no aparelho.
-const CACHE = 'traca-v46';
+const CACHE = 'traca-v47';
 const ARQUIVOS = ['./', 'index.html', 'manifest.webmanifest', 'icone-192.png', 'icone-512.png', 'icone-180.png', 'kalam-700.woff2'];
-self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARQUIVOS)).then(() => self.skipWaiting())); });
+// 'reload' e 'no-cache': pulam a cópia de 10 minutos do navegador (o GitHub Pages manda guardar), senão a versão
+// nova do service worker nasceria com a página velha e o aviso de versão nova recarregaria sem mudar nada.
+self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARQUIVOS.map((a) => new Request(a, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => /^traca-v\d+$/.test(k) && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
@@ -17,7 +19,7 @@ self.addEventListener('fetch', (e) => {
     // Abrir o app: a cópia guardada na hora (sem esperar a internet) e, por trás, busca a versão do site para a
     // próxima abertura. Sem cópia (primeira vez), vai à rede. Nunca devolve uma resposta redirecionada
     // (o Safari do iPhone mostra tela branca nesse caso). A versão nova aparece no aviso do topo.
-    const atualizar = caches.open(CACHE).then((c) => fetch(e.request).then((r) => {
+    const atualizar = caches.open(CACHE).then((c) => fetch(new Request(e.request.url, { cache: 'no-cache', credentials: 'same-origin' })).then((r) => {
       if (r.ok && !r.redirected) return c.put('index.html', r.clone()).then(() => r);
       return r;
     }));
