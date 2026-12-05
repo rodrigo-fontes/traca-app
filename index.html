@@ -1125,7 +1125,7 @@ function ctxAudio() {
 // ---------- diagnóstico (Ajustes › Copiar diagnóstico) ----------
 // Guarda no aparelho os últimos acontecimentos de som, microfone e conversa (sem endereço nem chave), para
 // colar no chat quando algo der errado: assim a correção vem de dados, não de palpite.
-const APP_VERSAO = 'traca-v47';
+const APP_VERSAO = 'traca-v48';
 const DIAG = (() => { try { return JSON.parse(localStorage.getItem('traca_diag') || '[]'); } catch (e) { return []; } })();
 function diag(ev, dados) {
   try {
@@ -2320,6 +2320,10 @@ function sinc(estado, texto, grande) {
   led.classList.add(estado === 'ok' ? 'sincronizou' : 'falhou');      // aceso por um instante: deu certo (verde) ou não (âmbar)
   sincFim = setTimeout(() => led.classList.remove('sincronizou', 'falhou'), estado === 'ok' ? 1500 : 6000);
 }
+// Etapa 2 do FlipKin: o mesmo estado, lido do banco (rápido). A conversa e tudo o mais seguem vindo da planilha;
+// se o banco falhar ou demorar, nada muda: o app espera a planilha como antes. A chave é a mesma do link (?t=).
+const BANCO = 'https://idgsnldpvvvnylioahox.supabase.co/functions/v1/estado';
+function urlBanco(api) { const m = String(api || '').match(/[?&]t=([^&#]+)/); return m ? BANCO + '?t=' + m[1] : null; }
 async function carregar(tentativa = 0) {
   if (consulta) return;
   clearTimeout(retentativa);
@@ -2337,6 +2341,13 @@ async function carregar(tentativa = 0) {
   const ctrl = new AbortController();
   consulta = ctrl;
   const limite = setTimeout(() => ctrl.abort(), 12000);
+  const ub = !tentativa && urlBanco(url);
+  if (ub) jsonComPrazo(ub, { cache: 'no-store' }, 8000).then((b) => {
+    if (consulta !== ctrl || b?.erro || !estadoValido(b)) return;   // a planilha já respondeu, ou o banco não serve: segue como antes
+    aplicar(b, 'api'); guarda.por('ultimo', b); exemplo(false);
+    fonte('Ao vivo pelo banco · conferindo a planilha…', true);
+    diag('estado pelo banco', {});
+  }).catch((e) => diag('banco indisponível; seguindo pela planilha', { erro: String(e && e.message || e) }));
   try {
     const d = await jsonComPrazo(url, { cache: 'no-store', signal: ctrl.signal });
     if (consulta !== ctrl) return;
