@@ -1,7 +1,7 @@
 {
   "name": "Traça · TESTE",
   "short_name": "Traça teste",
-  "description": "O bichinho virtual que come as suas leituras.",
+  "description": "O console de leitura onde a Traça come os livros que você lê.",
   "lang": "pt-BR",
   "scope": "./",
   "display": "standalone",
