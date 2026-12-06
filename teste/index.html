@@ -1131,7 +1131,7 @@ function ctxAudio() {
 // colar no chat quando algo der errado: assim a correção vem de dados, não de palpite.
 // APP_VERSAO é o nome do cache (muda a cada publicação, para o aparelho atualizar) e tem de bater com o CACHE do sw.js.
 // VERSAO_PET é a versão do pet/console, maior.menor.correção (começa em 1.0.0; Issue #452 do flipkin): é a que aparece no canto.
-const APP_VERSAO = 'traca-teste-v54';
+const APP_VERSAO = 'traca-teste-v55';
 const VERSAO_PET = '1.0.0';
 const DIAG = (() => { try { return JSON.parse(localStorage.getItem('traca-teste_diag') || '[]'); } catch (e) { return []; } })();
 function diag(ev, dados) {
@@ -2387,7 +2387,18 @@ async function carregar(tentativa = 0) {
       return;
     }
     if (b?.erro === 'chave') { sinc('erro'); fonte('A chave não confere. Mande /traca link de novo.' + salvoEm, false); clearTimeout(limite); consulta = null; return; }
-    fonte('O banco não respondeu · tentando a planilha (pode estar desatualizada)…' + salvoEm, false);
+    // Os bots antigos e a planilha foram desligados (FlipKin, #254): sem o banco não há outra fonte, então só tenta de novo.
+    mostrarCopia();
+    clearTimeout(limite); consulta = null;
+    if (tentativa < RETENTATIVAS.length) {
+      fonte('O banco está demorando… tentando de novo' + salvoEm, false);
+      sinc('on', 'TENTANDO DE NOVO', !copia);
+      retentativa = setTimeout(() => carregar(tentativa + 1), RETENTATIVAS[tentativa]);
+    } else {
+      fonte('Sem conexão com o banco' + salvoEm + '. Toque em Atualizar agora, nos Ajustes.', false);
+      sinc('erro');
+    }
+    return;
   }
   try {
     const d = await jsonComPrazo(url, { cache: 'no-store', signal: ctrl.signal });
